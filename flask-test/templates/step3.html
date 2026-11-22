@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}Questions - Safeguard Audit{% endblock %}
+
+{% block content %}
+
+    <div>
+        <h6>STEP 3 OF 5</h6>
+
+    {% for q in desc %}
+       {% if step == loop.index-1 %}
+            <div class="question-card">
+                <p><strong>{{ loop.index }}. {{q}}</strong></p>
+                <p>{{reason[loop.index0]}}</p>
+
+    <form method="POST">
+    {% set r_id = rule["Rule_ID"]|string %}
+        <div class="scale-row">
+            {% for opt in options %}
+                <label>
+                    <input type="radio"
+                           name="{{ r_id }}"
+                           value="{{ opt.value }}"
+                           {% if saved_answers.get(r_id) == opt.value|string %}checked{% endif %}>
+                    {{ opt.label }}
+                </label>
+            {% endfor %}
+            {% endif %}
+            {% endfor %}
+        </div>
+    <div class="nav-buttons">
+        {% if step > 0 %}
+            <button type="submit" name="action" value="back" formnovalidate>Back</button>
+        {% endif %}
+        <button type="submit" name="action" value="save">Save and Exit</button>
+        {% if step < total_steps - 1 %}
+            <button type="submit" name="action" value="next">Next</button>
+        {% else %}
+            <button type="submit" name="action" value="submit">Submit Responses</button>
+        {% endif %}
+    </div>
+    </form>
+            </div>
+{% endblock %}

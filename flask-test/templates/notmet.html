@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}Results - Safeguard Audit{% endblock %}
+
+{% block content %}
+    <h3>{{standard}}</h3>
+    <div class="question-card">
+        <h4>Not met</h4>
+        {% if nmdesc %}
+            {% for rule, change in nmdesc %}
+            <div>
+                <p>Rule ID: {{ rule.Rule_ID }}</p>
+                <p>Description: {{ rule.Description }}</p>
+                <p>Importance: {{ rule.Importance }}</p>
+                <p>Remediation: {{ change }}</p>
+            </div>
+            {% endfor %}
+        {% endif %}
+        <button type="button" data-url="{{ url_for('step4.show_results') }}" onclick="window.location.href=this.dataset.url"> Back to results </button>
+
+    </div>
+{% endblock %}

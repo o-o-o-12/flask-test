@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Results - Safeguard Audit{% endblock %}
+
+{% block content %}
+    <div>
+        <h6>STEP 4 OF 5</h6>
+        <h3>Here is where you stand</h3>
+        <h4>Security Posture Score: {{ score }} / {{ max_score }} </h4>
+        <!--<p><strong>Result Tier:</strong> {{ tier }}</p>-->
+        <h4>{{met}} of {{total}} requirements met</h4>
+
+        <div class="container">
+            <div>Met: {{met}}</div>
+            <div>Partly met: {{partly}}</div>
+            <div>Not Met: {{not_met}}</div>
+            <div>Not Checked: {{unchecked}}</div>
+        </div>
+
+        <h4>Fix these first</h4>
+        <div>
+            <div class="question-card">
+                <p>Not met</p>
+                {% if nmdesc %}
+                <p>{{nmdesc[0]["Description"]}}</p>
+                <p>Fix: {{nmdesc[1]}}  </p>
+                <h5><a href="{{ url_for('step4.notmet_results') }}">See how to fix</a></h5>
+                {% else %}
+                <p>Nothing to fix</p>
+                {% endif %}
+            </div>
+            <div class="question-card">
+                <p>Partly met</p>
+                {% if pdesc %}
+                <p>{{pdesc[0]["Description"]}}</p>
+                <p>Fix: {{pdesc[1]}}  </p>
+                <h5><a href="{{ url_for('step4.partly_results') }}">See how to fix</a></h5>
+                {% else %}
+                <p>Nothing to fix</p>
+                {% endif %}
+            </div>
+            <div class="question-card">
+                <p>Not checked</p>
+                {% if udesc %}
+                <p>{{udesc[0]["Description"]}}</p>
+
+                <h5><a href="{{ url_for('step3.survey_section', step=0) }}">Answer it now</a></h5>
+                {% else %}
+                <p>Nothing to fix</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <button type="button" data-url="{{ url_for('step5.report') }}" onclick="window.location.href=this.dataset.url"> Go to Step 5 </button>
+
+
+
+    
+{% endblock %}

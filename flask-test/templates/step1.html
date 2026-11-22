@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Start - Safeguard Audit{% endblock %}
+
+{% block content %}
+    <div>
+        <h6>STEP 1 OF 5</h6>
+        <h2>Check your security, one step at a time.</h2>
+        <p>Safeguard Audit ask plain questions about how your business handles<br>
+        security, then shows what needs attention andd how to fix it.</p>
+        <p>{{saves}}</p>
+        <div class="container">
+
+            <div>
+                <Strong>What it does</Strong>
+                <ul>
+                    <li>Asks questions, one at a time</li>
+                    <li>Shows what to fix first</li>
+                    <li>Saves your place so you can come back later</li>
+                </ul>
+            </div>
+
+            <div>
+                <Strong>What it never does</Strong>
+                <ul>
+                    <li>Changes a setting on this computer</li>
+                    <li>Install anything</li>
+                    <li>Send your answers off this computer</li>
+                </ul>
+            </div>
+        </div>
+        <div class="container">
+        <div>
+        <form id="category-form" method="POST" action="{{ url_for('step1.submit') }}">
+        <label for="category_select"><h4>Standard to check against</h4></label>
+        <select name="category_id" id="category_select" required>
+            <option value="" disabled selected>-- Choose an option --</option>
+            {% for item in options %}
+            <option value="{{ item.name }}">{{ item.name }}</option>
+            {% endfor %}
+        </select>
+
+
+        <div>
+            <button id="start-btn" type="submit" name="action" value="start" disabled>
+                Start assessment
+            </button>
+        </div>
+        </form>
+        </div>
+        <div>
+        <form id="category-form2" method="POST" action="{{ url_for('step1.submit') }}">
+            <label for="category_select2"><h4>Assessment to Resume</h4></label>
+            <select name="category_id2" id="category_select2" required>
+            <option value="" disabled selected>-- Choose an option --</option>
+            {% for item in saves %}
+                <option value="{{ item }}">{{ item }}</option>
+            {% endfor %}
+            </select>
+            <div>
+            <button id="resume-btn" type="submit" name="action" value="resume" disabled>
+                Resume a saved assessment
+            </button>
+            </div>
+        </form>
+        </div>
+
+        </div>
+        <script src="{{url_for('static', filename='js/script.js') }}"></script>
+
+    </div>
+{% endblock %}

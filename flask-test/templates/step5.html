@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Results - Safeguard Audit{% endblock %}
+
+{% block content %}
+    <h3>{{standard}}</h3>
+    <div class="question-card">
+        <h4>Not met</h4>
+        {% if nmdesc %}
+            {% for rule, change in nmdesc %}
+            <div>
+                <p>Rule ID: {{ rule.Rule_ID }}</p>
+                <p>Description: {{ rule.Description }}</p>
+                <p>Importance: {{ rule.Importance }}</p>
+                <p>Remediation: {{ change }}</p>
+            </div>
+            {% endfor %}
+        {% else %}
+            <p>Nothing to fix</p>
+        {% endif %}
+    </div>
+    <div class="question-card">
+        <h4>Partly met</h4>
+        {% if pdesc %}
+            {% for rule, change in pdesc %}
+            <div>
+                <p>Rule ID: {{ rule.Rule_ID }}</p>
+                <p>Description: {{ rule.Description }}</p>
+                <p>Importance: {{ rule.Importance }}</p>
+                <p>Remediation: {{ change }}</p>
+            </div>
+            {% endfor %}
+        {% else %}
+            <p>Nothing to fix</p>
+        {% endif %}
+    </div>
+    <div class="question-card">
+        <h4>Met</h4>
+        {% if mdesc %}
+            {% for rule in mdesc %}
+            <div>
+                <p>Rule ID: {{ rule.Rule_ID }}</p>
+                <p>Description: {{ rule.Description }}</p>
+                <p>Importance: {{ rule.Importance }}</p>
+            </div>    
+            {% endfor %}
+        {% else %}
+            <p>Nothing was met</p>
+        {% endif %}
+    </div>
+    <div class="question-card">
+        <h4>Unchecked</h4>
+        {% if udesc %}
+            
+            {% for rule in udesc %}
+            <div>
+                <p>Rule ID: {{ rule.Rule_ID }}</p>
+                <p>Description: {{ rule.Description }}</p>
+                <p>Importance: {{ rule.Importance }}</p>
+            </div>
+            {% endfor %}
+            
+        {% else %}
+            <p>Nothing was unanswered</p>
+        {% endif %}
+    </div>
+{% endblock %}

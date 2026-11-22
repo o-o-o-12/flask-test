@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Safeguard Audit{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+</head>
+<body>
+    <h1>Safeguard Audit</h1>
+
+    <div class="container">
+        {% set steps = ["Start", "Scan", "Questions", "Results", "Report"] %}
+        {% for name in steps %}
+            <div class="section">
+                <div class="line-title">Step {{ loop.index }}</div>
+                <div class="line-sub">{{ name }}</div>
+                <div class="line-sub">
+                    {% if loop.index < current_step %}
+                        Done
+                    {% elif loop.index == current_step %}
+                        You are here
+                    {% else %}
+                        Locked
+                    {% endif %}
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>
