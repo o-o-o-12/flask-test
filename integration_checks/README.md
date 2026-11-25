@@ -25,6 +25,8 @@ not measure native MySQL connector allocations, and does not simulate long-lived
 production workers. Database rows are deleted between measured cycles so the
 test measures request lifecycle retention rather than intentional saved records.
 MySQL's persistent observer connection is included in the reported baseline.
+Evidence also records the installed package versions, MySQL server version,
+GitHub commit and SHA-256 hashes of the executed Python source and fixture schema.
 
 ## Platform and scope
 
@@ -65,3 +67,8 @@ to keep. CI provisions its own MySQL 8.0 container and uses no repository secret
 The workflow has read-only GitHub permissions, pinned action revisions and a
 10-minute job limit. CI execution evidence, not the presence of these files,
 determines pass/fail status.
+
+The existing positional saved-answer format does not store rule identities or
+version the standard. The application retains its existing query order. This
+fresh fixture checks positional mapping and remediation identity; it cannot prove
+the identity of historical production CSV entries after rule ordering changes.

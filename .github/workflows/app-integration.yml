@@ -30,12 +30,16 @@ jobs:
     env:
       SAFEGUARD_TEST_DB_MODE: disposable-local-mysql-only
       SAFEGUARD_TEST_DB_HOST: 127.0.0.1
-      SAFEGUARD_TEST_DB_PORT: ${{ job.services.mysql.ports['3306'] }}
       SAFEGUARD_TEST_DB_NAME: safeguard_integration
       SAFEGUARD_TEST_DB_USER: safeguard_test
       SAFEGUARD_TEST_DB_PASSWORD: disposable-fixture-password
-      INTEGRATION_REPORT: ${{ runner.temp }}/integration-results.json
     steps:
+      - name: Configure disposable service connection and evidence path
+        env:
+          TEST_MYSQL_PORT: ${{ job.services.mysql.ports['3306'] }}
+        run: |
+          echo "SAFEGUARD_TEST_DB_PORT=$TEST_MYSQL_PORT" >> "$GITHUB_ENV"
+          echo "INTEGRATION_REPORT=$RUNNER_TEMP/integration-results.json" >> "$GITHUB_ENV"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false

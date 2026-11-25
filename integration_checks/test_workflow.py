@@ -99,6 +99,10 @@ class WorkflowIntegration(unittest.TestCase):
         cls.monitor.autocommit = True
         cls.addClassCleanup(cls.monitor.close)
         with closing(cls.monitor.cursor()) as cursor:
+            cursor.execute("SELECT VERSION()")
+            METRICS["mysql_version"] = cursor.fetchone()[0]
+            if not METRICS["mysql_version"].startswith("8.0."):
+                raise AssertionError("This fixture requires a disposable MySQL 8.0 service.")
             schema = (Path(__file__).parent / "schema.sql").read_text(encoding="utf-8")
             for statement in schema.split(";"):
                 if statement.strip():

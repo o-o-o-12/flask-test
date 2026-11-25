@@ -1,5 +1,6 @@
 """Run the integration suite and retain honest machine-readable results."""
 
+import hashlib
 import importlib.metadata
 import json
 import os
@@ -15,9 +16,16 @@ def main():
     started = time.monotonic()
     evidence = {
         "python": platform.python_version(),
+        "github_commit": os.environ.get("GITHUB_SHA"),
         "database": "disposable MySQL service, test-only schema; production model not validated",
         "windows_device_scans": "not executed; unused winreg import shim on Linux",
         "packages": {},
+    }
+    root = Path(__file__).resolve().parents[1]
+    inputs = [root / "flask-test" / "app.py", *sorted((root / "flask-test" / "routes").glob("*.py")), Path(__file__).parent / "schema.sql"]
+    evidence["input_sha256"] = {
+        str(path.relative_to(root)): hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in inputs
     }
     try:
         for name in ("Flask", "Werkzeug", "Jinja2", "MarkupSafe", "mysql-connector-python"):

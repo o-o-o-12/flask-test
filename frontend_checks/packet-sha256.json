@@ -10,5 +10,5 @@
   "frontend_checks/package.json": "389160eb186ed57ef04105294fcaecc31a8c2158dd06a7a44984feb1df445e71",
   "frontend_checks/mutate.cjs": "23b71a01828836ca27e91dab555228c5fa8555be20c366b5151d2e7794288b8e",
   "frontend_checks/README.md": "35ad769349a41fb2989cccfcba1a7ed844dc6a313b76bdb973e4e1ea07632402",
-  ".github/workflows/frontend-checks.yml": "a4081f88bd102036c6a521784c956203bffdb78c1d7dd889b718b460de083ed2"
+  ".github/workflows/frontend-checks.yml": "ca7414dd4e206b187bcfcc45bb13af9c98fc4a398c8b39a7ba264daf22026f03"
 }
