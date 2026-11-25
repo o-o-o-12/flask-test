@@ -1,3 +1,4 @@
+from contextlib import closing
 #figure out save button + how to go to next page
 
 from flask import Blueprint, render_template, flash, redirect, request, session, url_for
@@ -20,22 +21,16 @@ ALLOWED_ACTIONS = {"start", "resume"}
 
 
 def fetch_standard_names():
-    connection = mysql.connector.connect(**db_config)
-    cursor = connection.cursor(dictionary=True)
-    cursor.execute("SELECT Name FROM Standards")
-    standard_names = [row["Name"] for row in cursor.fetchall()]
-    cursor.close()
-    connection.close()
-    return standard_names           
+    with closing(mysql.connector.connect(**db_config)) as connection:
+        with closing(connection.cursor(dictionary=True)) as cursor:
+            cursor.execute("SELECT Name FROM Standards")
+            return [row["Name"] for row in cursor.fetchall()]
 
 def fetch_save_ids():
-    connection = mysql.connector.connect(**db_config)
-    cursor = connection.cursor(dictionary=True)
-    cursor.execute("SELECT Save_ID, Complete FROM Save")
-    save_ids = cursor.fetchall()
-    cursor.close()
-    connection.close()
-    return save_ids            
+    with closing(mysql.connector.connect(**db_config)) as connection:
+        with closing(connection.cursor(dictionary=True)) as cursor:
+            cursor.execute("SELECT Save_ID, Complete FROM Save")
+            return cursor.fetchall()
 
 @step1.route("/")
 def selector():
@@ -52,33 +47,26 @@ def selector():
 
 @step1.route("/submit", methods=["POST"])
 def submit():
-    clicked_button = request.form.get('action')
-    if clicked_button == "start":
-        print("NOT HERE TEST")
+    action = (request.form.get("action") or "").strip()
+    selection = (request.form.get("category_id") or "").strip()
+    if action not in ALLOWED_ACTIONS:
+        flash("Please choose whether to start or resume an assessment.")
+        return redirect(url_for("step1.selector"))
 
-        selected_standard = (request.form.get("category_id") or "").strip()
-        action = (request.form.get("action") or "").strip()
-        valid_standards = set(fetch_standard_names())
-
-        if selected_standard not in valid_standards or action not in ALLOWED_ACTIONS:
+    if action == "start":
+        if selection not in set(fetch_standard_names()):
             flash("Please choose a valid standard before continuing.")
             return redirect(url_for("step1.selector"))
-        session["latest_selection"] = {"selection": selected_standard}
-    elif clicked_button == "resume":
-        print("ITS HERE TEST")
+        session.pop("latest_save", None)
+        session["latest_selection"] = {"selection": selection}
+    else:
+        valid_saves = {str(row["Save_ID"]) for row in fetch_save_ids() if row["Complete"] == 0}
+        if selection not in valid_saves:
+            flash("Please choose an incomplete saved assessment before continuing.")
+            return redirect(url_for("step1.selector"))
+        session.pop("latest_selection", None)
+        session["latest_save"] = {"save": selection}
 
-        selected_save = (request.form.get("category_id") or "").strip()
-        action = (request.form.get("action") or "").strip()
-        v = fetch_save_ids()
-        valid_save = []
-        for i in v:
-            if i["Complete"] == 0:
-                valid_save.append(i["Save_ID"])
-        print(valid_save)
-        #if selected_save not in valid_save or action not in ALLOWED_ACTIONS:
-         #   flash("Please choose a valid save before continuing.")
-          #  return redirect(url_for("step1.selector"))
-        
-        session["latest_save"] = {"save": selected_save}
-
+    session.pop("answers", None)
+    session.pop("latest_result", None)
     return redirect(url_for("second"))
