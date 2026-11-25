@@ -1,0 +1,427 @@
+{
+  "$description": "Safeguard Audit front end tokens. Blue and neutral layers; offline system fonts. CSS variables in main.css resolve these choices.",
+  "primitive": {
+    "color": {
+      "ink": {
+        "$type": "color",
+        "$value": "oklch(0.18 0.025 260)"
+      },
+      "surface": {
+        "$type": "color",
+        "$value": "oklch(0.23 0.03 260)"
+      },
+      "raised": {
+        "$type": "color",
+        "$value": "oklch(0.28 0.035 260)"
+      },
+      "paper": {
+        "$type": "color",
+        "$value": "oklch(0.98 0.004 260)"
+      },
+      "white": {
+        "$type": "color",
+        "$value": "oklch(1 0 0)"
+      },
+      "blue": {
+        "$type": "color",
+        "$value": "oklch(0.7 0.15 250)"
+      },
+      "blueStrong": {
+        "$type": "color",
+        "$value": "oklch(0.48 0.17 255)"
+      },
+      "mint": {
+        "$type": "color",
+        "$value": "oklch(0.8 0.13 165)"
+      },
+      "red": {
+        "$type": "color",
+        "$value": "oklch(0.78 0.14 20)"
+      },
+      "amber": {
+        "$type": "color",
+        "$value": "oklch(0.86 0.13 80)"
+      },
+      "muted": {
+        "$type": "color",
+        "$value": "oklch(0.78 0.02 260)"
+      },
+      "border": {
+        "$type": "color",
+        "$value": "oklch(0.4 0.025 260)"
+      },
+      "controlBorder": {
+        "$type": "color",
+        "$value": "oklch(0.62 0.02 260)"
+      },
+      "lightRaised": {
+        "$type": "color",
+        "$value": "oklch(0.95 0.01 260)"
+      },
+      "lightMuted": {
+        "$type": "color",
+        "$value": "oklch(0.46 0.025 260)"
+      },
+      "lightBorder": {
+        "$type": "color",
+        "$value": "oklch(0.84 0.015 260)"
+      },
+      "lightControlBorder": {
+        "$type": "color",
+        "$value": "oklch(0.55 0.025 260)"
+      },
+      "greenStrong": {
+        "$type": "color",
+        "$value": "oklch(0.4 0.085 165)"
+      },
+      "redStrong": {
+        "$type": "color",
+        "$value": "oklch(0.43 0.17 25)"
+      },
+      "amberStrong": {
+        "$type": "color",
+        "$value": "oklch(0.45 0.1 70)"
+      }
+    },
+    "space": {
+      "s4": {
+        "$type": "dimension",
+        "$value": {
+          "value": 4,
+          "unit": "px"
+        }
+      },
+      "s8": {
+        "$type": "dimension",
+        "$value": {
+          "value": 8,
+          "unit": "px"
+        }
+      },
+      "s12": {
+        "$type": "dimension",
+        "$value": {
+          "value": 12,
+          "unit": "px"
+        }
+      },
+      "s16": {
+        "$type": "dimension",
+        "$value": {
+          "value": 16,
+          "unit": "px"
+        }
+      },
+      "s24": {
+        "$type": "dimension",
+        "$value": {
+          "value": 24,
+          "unit": "px"
+        }
+      },
+      "s32": {
+        "$type": "dimension",
+        "$value": {
+          "value": 32,
+          "unit": "px"
+        }
+      },
+      "s48": {
+        "$type": "dimension",
+        "$value": {
+          "value": 48,
+          "unit": "px"
+        }
+      },
+      "s64": {
+        "$type": "dimension",
+        "$value": {
+          "value": 64,
+          "unit": "px"
+        }
+      }
+    },
+    "type": {
+      "family": {
+        "$type": "fontFamily",
+        "$value": [
+          "Aptos",
+          "Segoe UI",
+          "Liberation Sans",
+          "sans-serif"
+        ]
+      },
+      "small": {
+        "$type": "dimension",
+        "$value": {
+          "value": 14,
+          "unit": "px"
+        }
+      },
+      "body": {
+        "$type": "dimension",
+        "$value": {
+          "value": 17,
+          "unit": "px"
+        }
+      },
+      "label": {
+        "$type": "dimension",
+        "$value": {
+          "value": 16,
+          "unit": "px"
+        }
+      },
+      "subhead": {
+        "$type": "dimension",
+        "$value": {
+          "value": 24,
+          "unit": "px"
+        }
+      },
+      "title": {
+        "$type": "dimension",
+        "$value": {
+          "value": 40,
+          "unit": "px"
+        }
+      },
+      "lineHeight": {
+        "$type": "number",
+        "$value": 1.55
+      },
+      "compactLineHeight": {
+        "$type": "number",
+        "$value": 1.2
+      }
+    },
+    "radius": {
+      "small": {
+        "$type": "dimension",
+        "$value": {
+          "value": 8,
+          "unit": "px"
+        }
+      },
+      "medium": {
+        "$type": "dimension",
+        "$value": {
+          "value": 12,
+          "unit": "px"
+        }
+      },
+      "large": {
+        "$type": "dimension",
+        "$value": {
+          "value": 20,
+          "unit": "px"
+        }
+      }
+    },
+    "motion": {
+      "fast": {
+        "$type": "duration",
+        "$value": {
+          "value": 160,
+          "unit": "ms"
+        }
+      },
+      "easing": {
+        "$type": "cubicBezier",
+        "$value": [
+          0.2,
+          0,
+          0,
+          1
+        ]
+      }
+    }
+  },
+  "semantic": {
+    "dark": {
+      "canvas": {
+        "$type": "color",
+        "$value": "{primitive.color.ink}"
+      },
+      "panel": {
+        "$type": "color",
+        "$value": "{primitive.color.surface}"
+      },
+      "raised": {
+        "$type": "color",
+        "$value": "{primitive.color.raised}"
+      },
+      "text": {
+        "$type": "color",
+        "$value": "{primitive.color.paper}"
+      },
+      "accent": {
+        "$type": "color",
+        "$value": "{primitive.color.blue}"
+      },
+      "good": {
+        "$type": "color",
+        "$value": "{primitive.color.mint}"
+      },
+      "bad": {
+        "$type": "color",
+        "$value": "{primitive.color.red}"
+      },
+      "partial": {
+        "$type": "color",
+        "$value": "{primitive.color.amber}"
+      },
+      "muted": {
+        "$type": "color",
+        "$value": "{primitive.color.muted}"
+      },
+      "border": {
+        "$type": "color",
+        "$value": "{primitive.color.border}"
+      },
+      "controlBorder": {
+        "$type": "color",
+        "$value": "{primitive.color.controlBorder}"
+      },
+      "onAccent": {
+        "$type": "color",
+        "$value": "{primitive.color.ink}"
+      }
+    },
+    "light": {
+      "canvas": {
+        "$type": "color",
+        "$value": "{primitive.color.paper}"
+      },
+      "panel": {
+        "$type": "color",
+        "$value": "{primitive.color.white}"
+      },
+      "text": {
+        "$type": "color",
+        "$value": "{primitive.color.ink}"
+      },
+      "accent": {
+        "$type": "color",
+        "$value": "{primitive.color.blueStrong}"
+      },
+      "raised": {
+        "$type": "color",
+        "$value": "{primitive.color.lightRaised}"
+      },
+      "muted": {
+        "$type": "color",
+        "$value": "{primitive.color.lightMuted}"
+      },
+      "border": {
+        "$type": "color",
+        "$value": "{primitive.color.lightBorder}"
+      },
+      "controlBorder": {
+        "$type": "color",
+        "$value": "{primitive.color.lightControlBorder}"
+      },
+      "onAccent": {
+        "$type": "color",
+        "$value": "{primitive.color.white}"
+      },
+      "good": {
+        "$type": "color",
+        "$value": "{primitive.color.greenStrong}"
+      },
+      "bad": {
+        "$type": "color",
+        "$value": "{primitive.color.redStrong}"
+      },
+      "partial": {
+        "$type": "color",
+        "$value": "{primitive.color.amberStrong}"
+      }
+    }
+  },
+  "component": {
+    "button": {
+      "height": {
+        "$type": "dimension",
+        "$value": "{primitive.space.s48}"
+      },
+      "radius": {
+        "$type": "dimension",
+        "$value": "{primitive.radius.small}"
+      }
+    },
+    "panel": {
+      "radius": {
+        "$type": "dimension",
+        "$value": "{primitive.radius.large}"
+      },
+      "padding": {
+        "$type": "dimension",
+        "$value": "{primitive.space.s32}"
+      }
+    },
+    "focus": {
+      "width": {
+        "$type": "dimension",
+        "$value": {
+          "value": 3,
+          "unit": "px"
+        }
+      },
+      "offset": {
+        "$type": "dimension",
+        "$value": {
+          "value": 3,
+          "unit": "px"
+        }
+      }
+    },
+    "layout": {
+      "shellWidth": {
+        "$type": "dimension",
+        "$value": {
+          "value": 1180,
+          "unit": "px"
+        }
+      },
+      "questionWidth": {
+        "$type": "dimension",
+        "$value": {
+          "value": 760,
+          "unit": "px"
+        }
+      }
+    },
+    "border": {
+      "width": {
+        "$type": "dimension",
+        "$value": {
+          "value": 1,
+          "unit": "px"
+        }
+      }
+    },
+    "shadow": {
+      "$type": "shadow",
+      "$value": {
+        "color": "oklch(0 0 0 / 0.1)",
+        "offsetX": {
+          "value": 0,
+          "unit": "px"
+        },
+        "offsetY": {
+          "value": 12,
+          "unit": "px"
+        },
+        "blur": {
+          "value": 40,
+          "unit": "px"
+        },
+        "spread": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    }
+  }
+}

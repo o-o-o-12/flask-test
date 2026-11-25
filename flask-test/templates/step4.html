@@ -1,59 +1,113 @@
 {% extends "base.html" %}
-
-{% block title %}Results - Safeguard Audit{% endblock %}
+{% block title %}Results — Safeguard Audit{% endblock %}
 
 {% block content %}
-    <div>
-        <h6>STEP 4 OF 5</h6>
-        <h3>Here is where you stand</h3>
-        <h4>Security Posture Score: {{ score }} / {{ max_score }} </h4>
-        <!--<p><strong>Result Tier:</strong> {{ tier }}</p>-->
-        <h4>{{met}} of {{total}} requirements met</h4>
+<header class="page-heading">
+  <p class="eyebrow">Step 4 of 5 · Results</p>
+  <h1 class="page-title">Questionnaire summary</h1>
+  <p class="page-intro"><strong>Based on your answers.</strong> Review the responses recorded for {{ total }} assessment items, then open your report.</p>
+</header>
 
-        <div class="container">
-            <div>Met: {{met}}</div>
-            <div>Partly met: {{partly}}</div>
-            <div>Not Met: {{not_met}}</div>
-            <div>Not Checked: {{unchecked}}</div>
+<section class="summary-grid" aria-label="Questionnaire result counts">
+  <div class="summary-item" data-status="bad">
+    <span class="summary-value">{{ not_met }}</span>
+    <span class="summary-label">Not met</span>
+  </div>
+  <div class="summary-item" data-status="partial">
+    <span class="summary-value">{{ partly }}</span>
+    <span class="summary-label">Partly / not sure</span>
+  </div>
+  <div class="summary-item" data-status="good">
+    <span class="summary-value">{{ met }}</span>
+    <span class="summary-label">Met · self-reported</span>
+  </div>
+  <div class="summary-item" data-status="unchecked">
+    <span class="summary-value">{{ unchecked }}</span>
+    <span class="summary-label">Unanswered</span>
+  </div>
+</section>
+
+<div class="notice notice-info">
+  <p><strong>Preliminary assessment.</strong> These results reflect questionnaire answers. A “met” response is self-reported, and unanswered items remain incomplete. This summary does not establish compliance or include automated device-check evidence.</p>
+</div>
+
+<section aria-labelledby="review-title">
+  <div class="panel-header">
+    <h2 class="panel-title" id="review-title">Items to review</h2>
+  </div>
+  <div class="findings-list">
+    <article class="finding">
+      <div class="finding-heading">
+        <h3 class="finding-title">Start with not met items</h3>
+        <span class="status status-bad">Not met</span>
+      </div>
+      {% if nmdesc %}
+        <p class="finding-meta">Assessment item {{ nmdesc[0].Rule_ID }}</p>
+        <p class="finding-body">{{ nmdesc[0].Description }}</p>
+        <div class="finding-remediation">
+          <p><strong>Recommended next step</strong></p>
+          <p>{{ nmdesc[1] | default('No recommendation is available for this item.', true) }}</p>
         </div>
-
-        <h4>Fix these first</h4>
-        <div>
-            <div class="question-card">
-                <p>Not met</p>
-                {% if nmdesc %}
-                <p>{{nmdesc[0]["Description"]}}</p>
-                <p>Fix: {{nmdesc[1]}}  </p>
-                <h5><a href="{{ url_for('step4.notmet_results') }}">See how to fix</a></h5>
-                {% else %}
-                <p>Nothing to fix</p>
-                {% endif %}
-            </div>
-            <div class="question-card">
-                <p>Partly met</p>
-                {% if pdesc %}
-                <p>{{pdesc[0]["Description"]}}</p>
-                <p>Fix: {{pdesc[1]}}  </p>
-                <h5><a href="{{ url_for('step4.partly_results') }}">See how to fix</a></h5>
-                {% else %}
-                <p>Nothing to fix</p>
-                {% endif %}
-            </div>
-            <div class="question-card">
-                <p>Not checked</p>
-                {% if udesc %}
-                <p>{{udesc[0]["Description"]}}</p>
-
-                <h5><a href="{{ url_for('step3.survey_section', step=0) }}">Answer it now</a></h5>
-                {% else %}
-                <p>Nothing to fix</p>
-                {% endif %}
-            </div>
+        <div class="page-actions">
+          <a class="button button-secondary" href="{{ url_for('step4.notmet_results') }}">Review all not met items</a>
         </div>
+      {% elif not_met | int == 0 %}
+        <p class="finding-body">No answers were recorded as not met.</p>
+      {% else %}
+        <p class="finding-body">Details for these items are not available in this summary.</p>
+        <div class="page-actions">
+          <a class="button button-secondary" href="{{ url_for('step4.notmet_results') }}">Review not met items</a>
+        </div>
+      {% endif %}
+    </article>
 
-        <button type="button" data-url="{{ url_for('step5.report') }}" onclick="window.location.href=this.dataset.url"> Go to Step 5 </button>
+    <article class="finding">
+      <div class="finding-heading">
+        <h3 class="finding-title">Review partial or uncertain answers</h3>
+        <span class="status status-partial">Partly / not sure</span>
+      </div>
+      {% if pdesc %}
+        <p class="finding-meta">Assessment item {{ pdesc[0].Rule_ID }}</p>
+        <p class="finding-body">{{ pdesc[0].Description }}</p>
+        <div class="finding-remediation">
+          <p><strong>Recommended next step</strong></p>
+          <p>{{ pdesc[1] | default('No recommendation is available for this item.', true) }}</p>
+        </div>
+        <div class="page-actions">
+          <a class="button button-secondary" href="{{ url_for('step4.partly_results') }}">Review partly / not sure items</a>
+        </div>
+      {% elif partly | int == 0 %}
+        <p class="finding-body">No answers were recorded as partly met or not sure.</p>
+      {% else %}
+        <p class="finding-body">Details for these items are not available in this summary.</p>
+        <div class="page-actions">
+          <a class="button button-secondary" href="{{ url_for('step4.partly_results') }}">Review partly / not sure items</a>
+        </div>
+      {% endif %}
+    </article>
 
+    <article class="finding">
+      <div class="finding-heading">
+        <h3 class="finding-title">Keep unanswered items visible</h3>
+        <span class="status status-unchecked">Incomplete</span>
+      </div>
+      {% if udesc %}
+        <p class="finding-meta">Assessment item {{ udesc[0].Rule_ID }}</p>
+        <p class="finding-body">{{ udesc[0].Description }}</p>
+        <p class="finding-remediation">No completed answer is recorded for this item. Unanswered items are listed in the report and are not counted as met.</p>
+      {% elif unchecked | int == 0 %}
+        <p class="finding-body">Every assessment item has a recorded answer. “Not sure” responses are included in the partly / not sure group.</p>
+      {% else %}
+        <p class="finding-body">Unanswered items remain incomplete. Open the report to review the available item details.</p>
+      {% endif %}
+    </article>
+  </div>
+</section>
 
-
-    
+<div class="page-actions">
+  <p class="field-hint">Your report brings the recorded answers and recommendations together.</p>
+  <div class="actions-end">
+    <a class="button button-primary" href="{{ url_for('step5.report') }}">Continue to report</a>
+  </div>
+</div>
 {% endblock %}
