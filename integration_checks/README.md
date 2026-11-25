@@ -8,6 +8,8 @@ It is **not** a production schema/model compatibility or migration check.
 
 The suite covers:
 
+- Template-observer lifecycle: a completed real request must release the test's
+  strongly referenced signal receiver and its captured template context.
 - Start → Scan page → Questions → Results → Report, with repeated answers in
   every answer category, including two unanswered records, and remediation IDs.
 - Two interleaved independent browser sessions using different standards.
@@ -27,6 +29,8 @@ test measures request lifecycle retention rather than intentional saved records.
 MySQL's persistent observer connection is included in the reported baseline.
 Evidence also records the installed package versions, MySQL server version,
 GitHub commit and SHA-256 hashes of the executed Python source and fixture schema.
+Memory evidence includes observer counts and the 12 largest retained allocation
+increases, with source locations, to distinguish application and harness growth.
 
 ## Platform and scope
 

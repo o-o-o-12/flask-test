@@ -90,21 +90,29 @@ async function session(options = {}) {
   });
   const page = await context.newPage();
   page.on('pageerror', error => errors.push(error.message));
-  if (options.javaScriptEnabled !== false) await page.coverage.startJSCoverage({ resetOnNavigation: false, reportAnonymousScripts: false });
+  let coverageRunning = options.javaScriptEnabled !== false && options.coverage !== false;
+  if (coverageRunning) await page.coverage.startJSCoverage({ resetOnNavigation: false, reportAnonymousScripts: false });
+  async function stopCoverage() {
+    if (!coverageRunning) return [];
+    coverageRunning = false;
+    const entries = (await page.coverage.stopJSCoverage()).filter(entry => entry.url.endsWith('/static/js/script.js'));
+    if (options.retainCoverage !== false) result.coverage.push(...entries);
+    return entries;
+  }
   let closed = false;
   async function close() {
     if (closed) return;
     closed = true;
     openSessions.delete(handle);
     try {
-      if (options.javaScriptEnabled !== false) result.coverage.push(...(await page.coverage.stopJSCoverage()).filter(entry => entry.url.endsWith('/static/js/script.js')));
+      await stopCoverage();
       assert.deepEqual(errors, [], 'No browser JavaScript errors');
     } finally {
       result.traffic.push(...traffic);
       await context.close();
     }
   }
-  const handle = { page, context, traffic, queue, close, prints: () => prints, scanCount: () => traffic.filter(item => item.kind === 'scan-fixture').length };
+  const handle = { page, context, traffic, queue, close, stopCoverage, prints: () => prints, scanCount: () => traffic.filter(item => item.kind === 'scan-fixture').length };
   openSessions.add(handle);
   return handle;
 }
@@ -117,6 +125,92 @@ async function captureForms(page) {
       window.__submissions.push(Object.fromEntries(new FormData(event.target, event.submitter)));
     });
   });
+}
+
+async function measureResources(coverageEnabled) {
+  const measurement = { warmup_cycles: 5, measured_cycles: 30, completed_warmup_cycles: 0, completed_measured_cycles: 0, precise_coverage_enabled: coverageEnabled, heap_budget_bytes: 2 * 1024 * 1024, node_budget: 20, heap_gate_applied: !coverageEnabled };
+  const evidencePath = path.join(out, coverageEnabled ? 'memory-coverage-on.json' : 'memory-coverage-off.json');
+  const saveMeasurement = () => fs.writeFileSync(evidencePath, JSON.stringify(measurement, null, 2));
+  if (!coverageEnabled) result.resource_check = measurement;
+  else {
+    result.resource_diagnostic ||= { coverage_off: result.resource_check };
+    result.resource_diagnostic.coverage_on = measurement;
+  }
+  saveMeasurement();
+  const s = await session({ trackTimers: true, coverage: coverageEnabled, retainCoverage: false });
+  await s.page.goto(origin + '/runtime/step2.html');
+  const cdp = await s.context.newCDPSession(s.page);
+  await cdp.send('Performance.enable');
+  const group = s.page.locator('[data-scan-group]').first();
+  async function listeners() {
+    const counts = {};
+    for (const selector of ['[data-scan-run]', '[data-scan-skip]', '[data-theme-toggle]']) {
+      const { result: object } = await cdp.send('Runtime.evaluate', { expression: `document.querySelector(${JSON.stringify(selector)})`, objectGroup: 'frontend-resource-check' });
+      counts[selector] = (await cdp.send('DOMDebugger.getEventListeners', { objectId: object.objectId })).listeners.filter(item => item.type === 'click').length;
+    }
+    await cdp.send('Runtime.releaseObjectGroup', { objectGroup: 'frontend-resource-check' });
+    return counts;
+  }
+  async function snapshot() {
+    await cdp.send('HeapProfiler.collectGarbage');
+    const metrics = (await cdp.send('Performance.getMetrics')).metrics;
+    return { heap_bytes: metrics.find(metric => metric.name === 'JSHeapUsedSize').value, dom: await cdp.send('Memory.getDOMCounters'), listeners: await listeners(), timers: await s.page.evaluate(() => window.__activeScanTimers.size) };
+  }
+  async function cycle(index) {
+    const expected = 'Offline resource fixture ' + index;
+    const requestsBefore = s.scanCount();
+    s.queue.push({ body: expected });
+    await group.locator('[data-scan-run]').click();
+    await s.page.waitForFunction(() => document.querySelector('[data-scan-group]').getAttribute('aria-busy') === 'false');
+    assert.equal(await group.locator('[data-scan-output]').innerText(), expected, 'Each cycle displays its exact fresh scan response');
+    assert.equal(s.scanCount(), requestsBefore + 1, 'Each cycle issues exactly one fixture request');
+    assert.equal(s.queue.length, 0, 'Each cycle consumes its queued fixture');
+    assert.equal(await s.page.evaluate(() => window.__activeScanTimers.size), 0, 'Settled scan clears its timeout');
+    await group.locator('[data-scan-skip]').click();
+    await s.page.locator('[data-theme-toggle]').first().click();
+  }
+  try {
+    for (let index = 0; index < 5; index++) {
+      await cycle(index);
+      measurement.completed_warmup_cycles++;
+    }
+    measurement.before = await snapshot();
+    saveMeasurement();
+    for (let index = 0; index < 30; index++) {
+      await cycle(index + 5);
+      measurement.completed_measured_cycles++;
+    }
+    measurement.after = await snapshot();
+    measurement.heap_growth_bytes = measurement.after.heap_bytes - measurement.before.heap_bytes;
+    measurement.scan_requests = s.scanCount();
+    measurement.queued_fixtures = s.queue.length;
+    saveMeasurement();
+    if (coverageEnabled) {
+      const coverage = await s.stopCoverage();
+      fs.writeFileSync(path.join(out, 'memory-diagnostic-coverage-v8.json'), JSON.stringify(coverage, null, 2));
+      measurement.after_stopping_coverage_and_gc = await snapshot();
+      measurement.released_after_stopping_coverage_bytes = measurement.after.heap_bytes - measurement.after_stopping_coverage_and_gc.heap_bytes;
+      measurement.diagnostic_note = 'Precise coverage intentionally changes object retention; the independent coverage-off run supplies the unchanged heap gate. These diagnostic ranges are excluded from behavior coverage metrics.';
+      saveMeasurement();
+    }
+    const { before, after } = measurement;
+    assert.equal(measurement.scan_requests, 35, 'The full resource workload performed 35 browser requests to local fixtures');
+    assert.deepEqual(before.listeners, { '[data-scan-run]': 1, '[data-scan-skip]': 1, '[data-theme-toggle]': 1 });
+    assert.deepEqual(after.listeners, before.listeners, 'Repeated interactions do not register extra handlers');
+    assert.equal(after.timers, 0);
+    assert.ok(after.dom.nodes <= before.dom.nodes + 20, 'Repeated actions retain extra DOM nodes');
+    if (!coverageEnabled) assert.ok(after.heap_bytes <= before.heap_bytes + 2 * 1024 * 1024, 'Retained heap growth exceeds the 2 MiB smoke-check budget');
+  } catch (error) {
+    measurement.error = error.message;
+    measurement.scan_requests = s.scanCount();
+    measurement.queued_fixtures = s.queue.length;
+    try { measurement.failure_snapshot = await snapshot(); } catch (snapshotError) { measurement.snapshot_error = snapshotError.message; }
+    saveMeasurement();
+    throw error;
+  }
+  await cdp.detach();
+  await s.close();
+  return measurement;
 }
 
 async function main() {
@@ -329,45 +423,11 @@ async function main() {
   });
 
   await check('repeated scan interactions release timers and retain stable listeners and bounded memory', async () => {
-    const s = await session({ trackTimers: true });
-    await s.page.goto(origin + '/runtime/step2.html');
-    const cdp = await s.context.newCDPSession(s.page);
-    await cdp.send('Performance.enable');
-    const group = s.page.locator('[data-scan-group]').first();
-    async function listeners() {
-      const counts = {};
-      for (const selector of ['[data-scan-run]', '[data-scan-skip]', '[data-theme-toggle]']) {
-        const { result: object } = await cdp.send('Runtime.evaluate', { expression: `document.querySelector(${JSON.stringify(selector)})`, objectGroup: 'frontend-resource-check' });
-        counts[selector] = (await cdp.send('DOMDebugger.getEventListeners', { objectId: object.objectId })).listeners.filter(item => item.type === 'click').length;
-      }
-      await cdp.send('Runtime.releaseObjectGroup', { objectGroup: 'frontend-resource-check' });
-      return counts;
+    result.resource_check = { ...await measureResources(false), scope: 'Focused Chromium retention smoke check with precise coverage disabled, not a production memory benchmark' };
+    if (args['diagnose-memory']) {
+      result.resource_diagnostic = { coverage_off: result.resource_check, coverage_on: await measureResources(true), scope: 'One bounded paired diagnostic: identical fresh-page cycles, plus coverage-stop/GC observation; no application changes' };
+      fs.writeFileSync(path.join(out, 'memory-diagnostic.json'), JSON.stringify(result.resource_diagnostic, null, 2));
     }
-    async function snapshot() {
-      await cdp.send('HeapProfiler.collectGarbage');
-      const metrics = (await cdp.send('Performance.getMetrics')).metrics;
-      return { heap_bytes: metrics.find(metric => metric.name === 'JSHeapUsedSize').value, dom: await cdp.send('Memory.getDOMCounters'), listeners: await listeners(), timers: await s.page.evaluate(() => window.__activeScanTimers.size) };
-    }
-    async function cycle(index) {
-      s.queue.push({ body: 'Offline resource fixture ' + index });
-      await group.locator('[data-scan-run]').click();
-      await s.page.waitForFunction(() => document.querySelector('[data-scan-group]').getAttribute('aria-busy') === 'false');
-      assert.equal(await s.page.evaluate(() => window.__activeScanTimers.size), 0, 'Settled scan clears its timeout');
-      await group.locator('[data-scan-skip]').click();
-      await s.page.locator('[data-theme-toggle]').first().click();
-    }
-    for (let index = 0; index < 5; index++) await cycle(index);
-    const before = await snapshot();
-    for (let index = 0; index < 30; index++) await cycle(index);
-    const after = await snapshot();
-    assert.deepEqual(before.listeners, { '[data-scan-run]': 1, '[data-scan-skip]': 1, '[data-theme-toggle]': 1 });
-    assert.deepEqual(after.listeners, before.listeners, 'Repeated interactions do not register extra handlers');
-    assert.equal(after.timers, 0);
-    assert.ok(after.heap_bytes <= before.heap_bytes + 2 * 1024 * 1024, 'Retained heap growth exceeds the 2 MiB smoke-check budget');
-    assert.ok(after.dom.nodes <= before.dom.nodes + 20, 'Repeated actions retain extra DOM nodes');
-    result.resource_check = { warmup_cycles: 5, measured_cycles: 30, before, after, heap_budget_bytes: 2 * 1024 * 1024, node_budget: 20, scope: 'Focused Chromium retention smoke check, not a production memory benchmark' };
-    await cdp.detach();
-    await s.close();
   });
 
   if (!args['no-screenshots']) await check('five main stages fit 1440px desktop and 320px mobile sample previews', async () => {

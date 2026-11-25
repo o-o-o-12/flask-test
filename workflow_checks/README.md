@@ -14,6 +14,19 @@ The original upstream snapshot `f0ad92fa755adcf1df1183276588a5140a413708` produc
 
 The contracts cover repeated answers in every category, remediations supplied in a different order, mismatched answer counts, selection/resume state boundaries, a deterministic two-request rule-state collision, and cursor/connection cleanup on query failures.
 
+The runner also discovers 13 supplemental consumer tests in
+`test_workflow_consumers.py`, for 27 test methods in total. These cover question
+navigation, start/resume/save/submit consumers, empty findings, and missing
+records. They supplement the original sealed regression tests; they do not
+replace the recorded failing baseline.
+
+`quality-evidence.json` records the measured workflow candidate and its source
+hashes: 277 of 280 changed executable lines observed under these isolated
+fixtures, 34 of 34 changed functions observed, and eight targeted mutants killed
+by assertions. This is scoped line tracing and a bounded mutation sample, not
+whole-application branch coverage or an exhaustive mutation campaign. Runtime
+Flask/MySQL and memory results are recorded separately by GitHub Actions.
+
 ## Remaining data limitation
 
 Existing saved answers are positional CSV without stored rule identities. The patch preserves the existing rule query order and does not introduce `ORDER BY`, change the database schema, or migrate stored answers. The original schema and historical row ordering have not been verified. Changes to a standard's rule membership/order can still make historic answer identities ambiguous even when answer counts match. Resolving that requires a verified schema and a deliberate versioned save-data migration. The tests do not certify historical data compatibility beyond preserving the existing contract.

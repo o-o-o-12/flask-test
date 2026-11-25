@@ -36,6 +36,8 @@ jobs:
           python-version: '3.13.5'
       - name: Compile all application Python without imports
         run: python frontend_checks/compile_python.py --out "$SAFEGUARD_RESULTS"
+      - name: Run sealed workflow unit and consumer integration tests
+        run: python workflow_checks/run.py
       - name: Inspect model table and column names only
         run: python frontend_checks/model_inventory.py --out "$SAFEGUARD_RESULTS"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -55,7 +57,7 @@ jobs:
         working-directory: frontend_checks
         run: npx --no-install playwright install --with-deps chromium
       - name: Run offline Chromium behavior, resource, and layout checks
-        run: node frontend_checks/browser_checks.cjs --rendered "$SAFEGUARD_RENDERED" --out "$SAFEGUARD_RESULTS" 2>&1 | tee "$SAFEGUARD_RESULTS/browser.log"
+        run: node frontend_checks/browser_checks.cjs --rendered "$SAFEGUARD_RENDERED" --out "$SAFEGUARD_RESULTS" --diagnose-memory 2>&1 | tee "$SAFEGUARD_RESULTS/browser.log"
       - name: Measure actual V8 coverage, complexity, and CRAP
         run: node frontend_checks/metrics.cjs --out "$SAFEGUARD_RESULTS"
       - name: Run four bounded mutations from the committed candidate

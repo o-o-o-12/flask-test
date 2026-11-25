@@ -1,0 +1,80 @@
+{
+  "original_upstream": "f0ad92fa755adcf1df1183276588a5140a413708",
+  "red_commit": "8fc9621d43ccd32554ac6d3d32c68bb0dce058e6",
+  "original_sealed_test_sha256": "cd26cb484f8e526ef1d905d14cdcfa792612fd7f48865c09368022b67335670f",
+  "original_red": {
+    "methods": 14,
+    "assertion_failures": 28,
+    "errors": 0
+  },
+  "final_green": {
+    "methods": 27,
+    "failures": 0,
+    "errors": 0
+  },
+  "coverage_scope": "Real line tracing of AST-extracted production functions under isolated fixtures; not Flask/MySQL runtime coverage or branch coverage.",
+  "complexity_method": "AST decision count: base 1; conditionals/loops/except +1; Boolean operands beyond first +1; each comprehension and filter +1; each non-wildcard match case +1. Not radon.",
+  "changed_functions_observed": 34,
+  "changed_functions_total": 34,
+  "changed_executable_lines": 280,
+  "changed_executed_lines": 277,
+  "changed_line_coverage_percent": 98.93,
+  "authored_functions": 20,
+  "authored_max_complexity": 5,
+  "changed_max_crap": 11.0,
+  "worsened_existing_complexity": [],
+  "worsened_existing_crap": [],
+  "remaining_above_five": [
+    {
+      "file": "routes/step1.py",
+      "function": "submit",
+      "baseline_complexity": 11,
+      "candidate_complexity": 6,
+      "coverage_percent": 100.0
+    },
+    {
+      "file": "routes/step3.py",
+      "function": "survey_section",
+      "baseline_complexity": 11,
+      "candidate_complexity": 11,
+      "coverage_percent": 100.0
+    }
+  ],
+  "mutation": {
+    "count": 8,
+    "killed_by_assertions": 8,
+    "survived": 0,
+    "inconclusive": 0,
+    "scope": "hand-selected covered regressions, not exhaustive mutation testing"
+  },
+  "compile": {
+    "runtime_modules": 7,
+    "test_modules": 2,
+    "passed": true
+  },
+  "configuration_assignments_unchanged": true,
+  "archive_restored_to_committed_bytes": true,
+  "file_sha256": {
+    "flask-test/app.py": "4d4a63f962f1fdebff70e5078bd98cdbfc16c67c6bd4d26bf88888aacd6b17e7",
+    "flask-test/routes/answer_mapping.py": "623ff11248a5c730d0d04963d9ef4ca228552a023ab702186ffe6bf5bbd541b3",
+    "flask-test/routes/step1.py": "bee9c19a88704e196aa29a6ece8798bc46f9f735b7dfb3d271bf881379f4912c",
+    "flask-test/routes/step2.py": "4e5911c439a0fedf8609f68b3c23ca31e2a4e5383d2f379b4a44eeeccb72d038",
+    "flask-test/routes/step3.py": "26380d5b33c55787ca11960e90eba046364c235f0085534f643086964313951f",
+    "flask-test/routes/step4.py": "83db1ad08d82a4720657e8843d8764710cfee6ef8eb9774b5f3c8dacf60c9ef5",
+    "flask-test/routes/step5.py": "266c73b6df0f17004123ef70da7741ba7c5c72069fbe918a1010c7220eb11613",
+    "workflow_checks/test_workflow_incidents.py": "cd26cb484f8e526ef1d905d14cdcfa792612fd7f48865c09368022b67335670f",
+    "workflow_checks/test_workflow_consumers.py": "1a83305f5a76ed2c82c6c67dc73dae7d8da1b72b6cb5436605eb43cc5d335d95"
+  },
+  "remaining_gates": [
+    "Latest actual Flask/MySQL/memory CI results are recorded separately in GitHub Actions.",
+    "Historical positional CSV identity requires a deliberate data migration if rule membership or ordering changes.",
+    "Windows device scans and the existing production database were not exercised."
+  ],
+  "local_candidate_commit": "53f77a014e8600a0800e1dadfe08cdf731f150ef",
+  "published_runtime_commit": "407f4fa00912084b1ac41edf5815c9a1ad38e0d1",
+  "independent_review": {
+    "status": "no confirmed blocking source regression",
+    "isolation": "unisolated; not a blind acceptance pass",
+    "scope": "routes, data shapes, resource lifetimes and supplemental contracts; not production deployment"
+  }
+}

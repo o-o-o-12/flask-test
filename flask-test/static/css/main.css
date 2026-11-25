@@ -231,7 +231,7 @@ select { padding-right: var(--space-32); }
   .page-shell { padding-bottom: 0; }
   .page-title { font-size: var(--font-subhead); }
   .page-heading { max-width: none; margin-bottom: var(--space-24); }
-  .report-header, .report-section h2 { break-after: avoid; }
+  .report-header, .report-section h2, .report-section > h2 + p { break-after: avoid; }
   .finding, .report-item, .notice, .summary-item, .preview-banner { break-inside: avoid; }
   .report-item, .finding { padding-block: var(--space-16); }
   .summary-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }

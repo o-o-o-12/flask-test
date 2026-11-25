@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import statistics
 import sys
+import tempfile
 import time
 import tracemalloc
 import types
@@ -63,7 +64,10 @@ def rendered(app):
     try:
         yield templates
     finally:
-        template_rendered.disconnect(receive, app)
+        # This closure is private to this capture. In Blinker 1.9, specifying a
+        # sender disconnects routing but retains a weak=False receiver; remove
+        # this receiver entirely so captured request/template contexts are freed.
+        template_rendered.disconnect(receive)
 
 
 class WorkflowIntegration(unittest.TestCase):
@@ -223,6 +227,12 @@ class WorkflowIntegration(unittest.TestCase):
             self.assertNotIn(f"Fixture question {rule_id}", html)
         return context
 
+    def test_00_template_observer_releases_its_strong_receiver(self):
+        before = set(template_rendered.receivers)
+        self.request(self.client, "get", "/", template="step1.html")
+        gc.collect()
+        self.assertEqual(set(template_rendered.receivers), before)
+
     def test_01_full_journey_repeated_categories_and_unanswered(self):
         self.begin(self.client, 1)
         summary = self.finish(self.client, 1, MIXED)
@@ -332,9 +342,14 @@ class WorkflowIntegration(unittest.TestCase):
         # comes from measured warmup variation plus one transient cycle envelope;
         # it is a finite regression check, not a claim of zero memory leaks.
         warmup_cycles, measured_cycles = 6, 24
+        snapshot_directory = tempfile.TemporaryDirectory(prefix="safeguard-memory-")
+        self.addCleanup(snapshot_directory.cleanup)
+        baseline_snapshot_path = str(Path(snapshot_directory.name) / "warmup.snapshot")
+        observer_baseline = len(template_rendered.receivers)
         tracemalloc.start(10)
         self.addCleanup(tracemalloc.stop)
         warm_current, warm_peak, samples, connections = [], [], [], []
+        observer_counts = []
         for index in range(warmup_cycles + measured_cycles):
             tracemalloc.reset_peak()
             self.save_resume_cycle()
@@ -345,11 +360,28 @@ class WorkflowIntegration(unittest.TestCase):
             gc.collect()
             current, peak = tracemalloc.get_traced_memory()
             connections.append(self.assert_connections_closed())
+            observer_counts.append(len(template_rendered.receivers))
             if index < warmup_cycles:
                 warm_current.append(current)
                 warm_peak.append(peak)
             else:
                 samples.append(current)
+            if index == warmup_cycles - 1:
+                # Dump and release instead of retaining the baseline Snapshot in
+                # the measured heap. Diagnostics are assembled after sampling.
+                tracemalloc.take_snapshot().dump(baseline_snapshot_path)
+        final_snapshot = tracemalloc.take_snapshot()
+        allocation_growth = final_snapshot.compare_to(
+            tracemalloc.Snapshot.load(baseline_snapshot_path), "lineno"
+        )
+        top_allocations = [
+            {
+                "location": f"{item.traceback[0].filename}:{item.traceback[0].lineno}",
+                "retained_growth_bytes": item.size_diff,
+                "retained_allocation_count_growth": item.count_diff,
+            }
+            for item in allocation_growth if item.size_diff > 0
+        ][:12]
         calibration = warm_current[-3:]
         warmup_variation = max(calibration) - min(calibration)
         transient_envelope = max(peak - current for peak, current in zip(warm_peak[-3:], calibration))
@@ -370,8 +402,12 @@ class WorkflowIntegration(unittest.TestCase):
             "late_minus_early_median_bytes": block_growth,
             "mysql_observer_baseline": self.initial_connections,
             "mysql_sessions_after_each_cycle": connections,
+            "template_observer_baseline": observer_baseline,
+            "template_observers_after_each_cycle": observer_counts,
+            "largest_retained_allocation_growth": top_allocations,
             "scope": "Python allocations tracked by tracemalloc; native MySQL allocator memory and Windows scans are not measured.",
         }
+        self.assertEqual(set(observer_counts), {observer_baseline})
         self.assertLessEqual(final_growth, allowed_retained_growth)
         self.assertLessEqual(block_growth, allowed_retained_growth)
         self.assertEqual(set(connections), {self.initial_connections})

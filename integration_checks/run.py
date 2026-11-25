@@ -22,13 +22,19 @@ def main():
         "packages": {},
     }
     root = Path(__file__).resolve().parents[1]
-    inputs = [root / "flask-test" / "app.py", *sorted((root / "flask-test" / "routes").glob("*.py")), Path(__file__).parent / "schema.sql"]
+    inputs = [
+        root / "flask-test" / "app.py",
+        *sorted((root / "flask-test" / "routes").glob("*.py")),
+        Path(__file__).parent / "schema.sql",
+        Path(__file__).parent / "test_workflow.py",
+        Path(__file__).resolve(),
+    ]
     evidence["input_sha256"] = {
         str(path.relative_to(root)): hashlib.sha256(path.read_bytes()).hexdigest()
         for path in inputs
     }
     try:
-        for name in ("Flask", "Werkzeug", "Jinja2", "MarkupSafe", "mysql-connector-python"):
+        for name in ("Flask", "Werkzeug", "Jinja2", "MarkupSafe", "blinker", "mysql-connector-python"):
             evidence["packages"][name] = importlib.metadata.version(name)
         import test_workflow
         suite = unittest.defaultTestLoader.loadTestsFromModule(test_workflow)
