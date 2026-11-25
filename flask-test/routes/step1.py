@@ -52,21 +52,22 @@ def submit():
     if action not in ALLOWED_ACTIONS:
         flash("Please choose whether to start or resume an assessment.")
         return redirect(url_for("step1.selector"))
-
+    if not valid_selection(action, selection):
+        flash("Please choose a valid standard or incomplete saved assessment before continuing.")
+        return redirect(url_for("step1.selector"))
     if action == "start":
-        if selection not in set(fetch_standard_names()):
-            flash("Please choose a valid standard before continuing.")
-            return redirect(url_for("step1.selector"))
         session.pop("latest_save", None)
         session["latest_selection"] = {"selection": selection}
     else:
-        valid_saves = {str(row["Save_ID"]) for row in fetch_save_ids() if row["Complete"] == 0}
-        if selection not in valid_saves:
-            flash("Please choose an incomplete saved assessment before continuing.")
-            return redirect(url_for("step1.selector"))
         session.pop("latest_selection", None)
         session["latest_save"] = {"save": selection}
-
     session.pop("answers", None)
     session.pop("latest_result", None)
     return redirect(url_for("second"))
+
+
+def valid_selection(action, selection):
+    if action == "start":
+        return selection in set(fetch_standard_names())
+    valid_saves = {str(row["Save_ID"]) for row in fetch_save_ids() if row["Complete"] == 0}
+    return selection in valid_saves
