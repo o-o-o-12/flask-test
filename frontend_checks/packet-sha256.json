@@ -1,0 +1,14 @@
+{
+  "frontend_checks/render_fixtures.py": "53aef82f496c06a853de512e2db79b3d1cee0c3483ca4776f4065636100ce9ba",
+  "frontend_checks/model_inventory.py": "3f0241cc249050ba37d25fa287f7e3f7467c9b10cd50e83ac5d7eae18a36385a",
+  "frontend_checks/compile_python.py": "2e3deb2b5a5c4e101e6ccbc8512bd3498b24c2bacf8c566b94a3ffaa99beda53",
+  "frontend_checks/metrics.cjs": "c47639739883d5c5bbe04df846b528d8d350dfb50c3ef36cca77623277f73685",
+  "frontend_checks/browser_checks.cjs": "0270986dbf1eaa9ca3879f40716f1808082b3c6786694b3c2fb03bdf78dba547",
+  "frontend_checks/requirements.txt": "d1a8e31a52b33e66ef855eed1b01394519cce40e537d90452e3de053feb7c916",
+  "frontend_checks/static_contracts.py": "c28d0fc88336d38ea068a222fdc12e587753c832b7bbb3a4f7eb3b4148d4fad5",
+  "frontend_checks/.gitignore": "280c97002872bb3022e101f34f71b129f59290da8e6f59c343316a6be508af8c",
+  "frontend_checks/package.json": "389160eb186ed57ef04105294fcaecc31a8c2158dd06a7a44984feb1df445e71",
+  "frontend_checks/mutate.cjs": "23b71a01828836ca27e91dab555228c5fa8555be20c366b5151d2e7794288b8e",
+  "frontend_checks/README.md": "35ad769349a41fb2989cccfcba1a7ed844dc6a313b76bdb973e4e1ea07632402",
+  ".github/workflows/frontend-checks.yml": "a4081f88bd102036c6a521784c956203bffdb78c1d7dd889b718b460de083ed2"
+}
