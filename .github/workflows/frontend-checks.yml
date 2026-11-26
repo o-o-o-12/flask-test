@@ -58,6 +58,8 @@ jobs:
         run: npx --no-install playwright install --with-deps chromium
       - name: Run offline Chromium behavior, resource, and layout checks
         run: node frontend_checks/browser_checks.cjs --rendered "$SAFEGUARD_RENDERED" --out "$SAFEGUARD_RESULTS" --diagnose-memory 2>&1 | tee "$SAFEGUARD_RESULTS/browser.log"
+      - name: Audit accessibility with Chromium DevTools and axe
+        run: node frontend_checks/accessibility_checks.cjs --rendered "$SAFEGUARD_RENDERED" --out "$SAFEGUARD_RESULTS" 2>&1 | tee "$SAFEGUARD_RESULTS/accessibility.log"
       - name: Measure actual V8 coverage, complexity, and CRAP
         run: node frontend_checks/metrics.cjs --out "$SAFEGUARD_RESULTS"
       - name: Run four bounded mutations from the committed candidate

@@ -1,23 +1,29 @@
 /* Source choices: design-tokens.json. All component colors use semantic tokens. */
+/* Resolved from the primitive and semantic tiers in design-tokens.json. */
 :root {
   color-scheme: dark;
-  --color-canvas: oklch(0.18 0.025 260);
-  --color-panel: oklch(0.23 0.03 260);
-  --color-raised: oklch(0.28 0.035 260);
-  --color-text: oklch(0.98 0.004 260);
-  --color-muted: oklch(0.78 0.02 260);
-  --color-border: oklch(0.4 0.025 260);
-  --color-control-border: oklch(0.62 0.02 260);
-  --color-accent: oklch(0.7 0.15 250);
-  --color-on-accent: oklch(0.18 0.025 260);
-  --color-good: oklch(0.8 0.13 165);
-  --color-bad: oklch(0.78 0.14 20);
-  --color-partial: oklch(0.86 0.13 80);
+  --color-canvas: oklch(0.17 0.026 255);
+  --color-panel: oklch(0.23 0.03 255);
+  --color-raised: oklch(0.285 0.035 255);
+  --color-text: oklch(0.975 0.006 255);
+  --color-muted: oklch(0.79 0.025 255);
+  --color-border: oklch(0.42 0.035 255);
+  --color-control-border: oklch(0.64 0.025 255);
+  --color-accent: oklch(0.75 0.14 250);
+  --color-on-accent: oklch(0.17 0.026 255);
+  --color-good: oklch(0.8 0.18 148);
+  --color-bad: oklch(0.71 0.2 25);
+  --color-partial: oklch(0.88 0.155 95);
+  --color-running: oklch(0.79 0.155 55);
+  --color-good-surface: color-mix(in srgb, var(--color-good) 9%, var(--color-panel));
+  --color-bad-surface: color-mix(in srgb, var(--color-bad) 9%, var(--color-panel));
+  --color-partial-surface: color-mix(in srgb, var(--color-partial) 9%, var(--color-panel));
+  --color-running-surface: color-mix(in srgb, var(--color-running) 9%, var(--color-panel));
   --space-4: 4px; --space-8: 8px; --space-12: 12px; --space-16: 16px;
   --space-24: 24px; --space-32: 32px; --space-48: 48px; --space-64: 64px;
   --font-family: Aptos, "Segoe UI", "Liberation Sans", sans-serif;
-  --font-small: 14px; --font-label: 16px; --font-body: 17px;
-  --font-subhead: 24px; --font-title: 40px;
+  --font-small: .875rem; --font-label: 1rem; --font-body: 1.0625rem;
+  --font-subhead: 1.5rem; --font-title: 2.5rem;
   --line-height: 1.55; --line-height-compact: 1.2;
   --radius-small: 8px; --radius-medium: 12px; --radius-large: 20px;
   --control-height: 48px; --border-width: 1px; --focus-width: 3px; --focus-offset: 3px;
@@ -27,18 +33,19 @@
 }
 html[data-theme="light"] {
   color-scheme: light;
-  --color-canvas: oklch(0.98 0.004 260);
+  --color-canvas: oklch(0.975 0.006 255);
   --color-panel: oklch(1 0 0);
-  --color-raised: oklch(0.95 0.01 260);
-  --color-text: oklch(0.18 0.025 260);
-  --color-muted: oklch(0.46 0.025 260);
-  --color-border: oklch(0.84 0.015 260);
-  --color-control-border: oklch(0.55 0.025 260);
-  --color-accent: oklch(0.48 0.17 255);
+  --color-raised: oklch(0.95 0.012 255);
+  --color-text: oklch(0.17 0.026 255);
+  --color-muted: oklch(0.43 0.03 255);
+  --color-border: oklch(0.81 0.025 255);
+  --color-control-border: oklch(0.53 0.03 255);
+  --color-accent: oklch(0.46 0.16 255);
   --color-on-accent: oklch(1 0 0);
-  --color-good: oklch(0.4 0.085 165);
-  --color-bad: oklch(0.43 0.17 25);
-  --color-partial: oklch(0.45 0.1 70);
+  --color-good: oklch(0.43 0.11 148);
+  --color-bad: oklch(0.45 0.17 25);
+  --color-partial: oklch(0.46 0.095 90);
+  --color-running: oklch(0.47 0.12 50);
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
@@ -82,7 +89,7 @@ svg { display: block; flex-shrink: 0; }
 .step[data-state="current"] { border-color: var(--color-accent); background: color-mix(in oklch, var(--color-accent) 10%, var(--color-panel)); }
 .step[data-state="current"] .step-index { background: var(--color-accent); color: var(--color-on-accent); border-color: var(--color-accent); }
 .step[data-state="current"] .step-state { color: var(--color-accent); }
-.step[data-state="done"] .step-index { border-color: var(--color-good); color: var(--color-good); }
+.step[data-state="done"] .step-index { border-color: var(--color-accent); color: var(--color-accent); }
 .page-shell { padding-bottom: var(--space-48); min-width: 0; }
 .page-heading { margin-bottom: var(--space-32); max-width: var(--question-width); }
 .eyebrow { color: var(--color-accent); font-size: var(--font-small); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; margin-bottom: var(--space-12); }
@@ -115,7 +122,8 @@ select { padding-right: var(--space-32); }
 .notice:first-child { margin-top: 0; }
 .notice:last-child { margin-bottom: 0; }
 .notice-info { border-left-color: var(--color-accent); }
-.notice-warning { border-left-color: var(--color-partial); }
+.notice-warning { border-left-color: var(--color-partial); background: var(--color-partial-surface); }
+.notice-warning strong { color: var(--color-partial); }
 .feature-list, .compact-list { padding-left: var(--space-24); margin-bottom: 0; }
 .feature-list li + li { margin-top: var(--space-16); }
 .compact-list li + li { margin-top: var(--space-8); }
@@ -130,10 +138,14 @@ select { padding-right: var(--space-32); }
 .scan-icon svg { width: var(--space-24); height: var(--space-24); }
 .scan-output { white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; max-width: 100%; margin-block: var(--space-16); padding: var(--space-16); border-radius: var(--radius-small); background: var(--color-canvas); color: var(--color-muted); font: var(--font-small)/var(--line-height) var(--font-family); }
 .status { background: var(--color-raised); }
-.status-good { color: var(--color-good); }
-.status-partial { color: var(--color-partial); }
-.status-bad { color: var(--color-bad); }
+.status-good { color: var(--color-good); border-color: var(--color-good); background: var(--color-good-surface); }
+.status-partial { color: var(--color-partial); border-color: var(--color-partial); background: var(--color-partial-surface); }
+.status-bad { color: var(--color-bad); border-color: var(--color-bad); background: var(--color-bad-surface); }
 .status-unchecked { color: var(--color-muted); }
+/* aria-busy is the existing request state; a response alone is not a pass. */
+.scan-card[aria-busy="true"] { border-color: var(--color-running); }
+.scan-card[aria-busy="true"] .status, .scan-card[aria-busy="true"] .scan-icon { color: var(--color-running); border-color: var(--color-running); background: var(--color-running-surface); }
+.scan-card[aria-busy="true"] [data-scan-run] { color: var(--color-running); border-color: var(--color-running); background: var(--color-running-surface); }
 .question-layout { width: min(100%, var(--question-width)); margin-inline: auto; }
 .question-progress { width: 100%; height: var(--space-8); display: block; overflow: hidden; border: 0; border-radius: var(--radius-small); appearance: none; background: var(--color-raised); color: var(--color-accent); margin-bottom: var(--space-16); }
 .question-progress::-webkit-progress-bar { background: var(--color-raised); border-radius: var(--radius-small); }
@@ -154,7 +166,11 @@ select { padding-right: var(--space-32); }
 .summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-12); margin-bottom: var(--space-24); }
 .summary-item { padding: var(--space-24); background: var(--color-panel); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-medium); }
 .summary-value { display: block; color: var(--color-text); font-size: var(--font-title); font-weight: 650; line-height: var(--line-height-compact); margin-bottom: var(--space-8); }
-.summary-label { color: var(--color-muted); font-size: var(--font-label); }
+.summary-label { color: var(--color-text); font-size: var(--font-label); }
+.summary-item[data-status="good"] { border-top: var(--space-4) solid var(--color-good); }
+.summary-item[data-status="partial"] { border-top: var(--space-4) solid var(--color-partial); }
+.summary-item[data-status="bad"] { border-top: var(--space-4) solid var(--color-bad); }
+.summary-item[data-status="unchecked"] { border-top: var(--space-4) solid var(--color-muted); }
 .summary-item[data-status="good"] .summary-value { color: var(--color-good); }
 .summary-item[data-status="partial"] .summary-value { color: var(--color-partial); }
 .summary-item[data-status="bad"] .summary-value { color: var(--color-bad); }
@@ -208,6 +224,11 @@ select { padding-right: var(--space-32); }
   .page-actions .button, .button-row .button, .actions-end .button { width: 100%; }
   .page-actions, .actions-end { gap: var(--space-12); }
   .summary-grid { gap: var(--space-8); }
+}
+@media (forced-colors: active) {
+  .status, .scan-card, .summary-item { border-color: CanvasText; }
+  .step[data-state="current"], .answer-option:has(input:checked) { outline: var(--border-width) solid Highlight; }
+  :focus-visible { outline-color: Highlight; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

@@ -1,5 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Report — Safeguard Audit{% endblock %}
+{% block page_styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/report.css') }}">
+{% endblock %}
 
 {% macro report_item(rule, label, status_class, recommendation=none) %}
 <article class="report-item">
@@ -7,16 +10,20 @@
     <h3 class="finding-title">Assessment item {{ rule.Rule_ID }}</h3>
     <span class="status {{ status_class }}">{{ label }}</span>
   </div>
-  <p class="finding-body">{{ rule.Description }}</p>
-  {% if rule.Importance %}
-    <p class="finding-meta"><strong>Importance:</strong> {{ rule.Importance }}</p>
-  {% endif %}
-  {% if recommendation is not none %}
-    <div class="finding-remediation">
-      <p><strong>Recommended next step</strong></p>
-      <p>{{ recommendation | default('No recommendation is available for this item.', true) }}</p>
+  <div class="report-item-content">
+    <div class="report-observation">
+      <p class="finding-body">{{ rule.Description }}</p>
+      {% if rule.Importance %}
+        <p class="finding-meta"><strong>Importance:</strong> {{ rule.Importance }}</p>
+      {% endif %}
     </div>
-  {% endif %}
+    {% if recommendation is not none %}
+      <div class="finding-remediation">
+        <p class="report-action-label"><strong>Recommended next step</strong></p>
+        <p>{{ recommendation | default('No recommendation is available for this item.', true) }}</p>
+      </div>
+    {% endif %}
+  </div>
 </article>
 {% endmacro %}
 
@@ -36,17 +43,35 @@
   <p><strong>Preliminary assessment — no formal compliance determination.</strong> This report is based on self-reported questionnaire answers. Automated device-check evidence is not included in this report.</p>
 </div>
 
-<article class="panel" aria-labelledby="report-title">
+<article class="panel report-document" aria-labelledby="report-title">
   <header class="report-header">
-    <p class="eyebrow">Safeguard Audit</p>
-    <h2 class="panel-title" id="report-title">Preliminary assessment report</h2>
-    <p><strong>Selected questionnaire:</strong> {{ standard | default('Not specified', true) }}</p>
-    <p class="report-note"><strong>Evidence source:</strong> Answers supplied by the person completing the questionnaire. Assessment item numbers identify questionnaire records; they are not presented as NIST control identifiers.</p>
+    <div class="report-masthead">
+      <p class="report-wordmark">Safeguard Audit</p>
+      <p class="report-edition">Security review</p>
+    </div>
+    <h1 class="print-only report-print-title">Preliminary assessment report</h1>
+    <h2 class="panel-title report-screen-title" id="report-title">Preliminary assessment report</h2>
+    <p class="report-deck">A clear record of your answers and the next steps to review.</p>
+    <dl class="report-metadata">
+      <div>
+        <dt>Selected questionnaire</dt>
+        <dd>{{ standard | default('Not specified', true) }}</dd>
+      </div>
+      <div>
+        <dt>Evidence source</dt>
+        <dd>Self-reported questionnaire answers</dd>
+      </div>
+    </dl>
+    {% if preview|default(false) %}
+      <p class="report-note"><strong>Sample data.</strong> This report demonstrates the interface and is not a device assessment.</p>
+    {% endif %}
   </header>
 
   <section class="report-section" aria-labelledby="report-summary-title">
-    <h2 id="report-summary-title">Questionnaire summary</h2>
-    <p>Based on your answers. “Met” is self-reported. “Partly” and “not sure” responses are grouped together; unanswered items remain incomplete.</p>
+    <div class="report-section-heading">
+      <h2 id="report-summary-title">Questionnaire summary</h2>
+    </div>
+    <p class="report-note">Based on your answers. “Met” is self-reported. “Partly” and “not sure” responses are grouped together; unanswered items remain incomplete.</p>
     <div class="summary-grid" aria-label="Questionnaire result counts">
       <div class="summary-item" data-status="bad">
         <span class="summary-value">{{ not_met }}</span>
@@ -65,10 +90,14 @@
         <span class="summary-label">Unanswered</span>
       </div>
     </div>
+    <p class="report-scope"><strong>Preliminary assessment - no formal compliance determination.</strong> Automated device-check evidence is not included. Assessment item numbers identify questionnaire records, not NIST control identifiers.</p>
   </section>
 
   <section class="report-section" aria-labelledby="report-not-met-title">
-    <h2 id="report-not-met-title">Not met</h2>
+    <div class="report-section-heading" data-status="bad">
+      <h2 id="report-not-met-title">Not met</h2>
+      <span class="report-section-count">{{ not_met }} {{ 'item' if not_met == 1 else 'items' }}</span>
+    </div>
     {% if nmdesc %}
       {% for rule, change in nmdesc %}
         {{ report_item(rule, 'Not met · self-reported', 'status-bad', change) }}
@@ -79,7 +108,10 @@
   </section>
 
   <section class="report-section" aria-labelledby="report-partly-title">
-    <h2 id="report-partly-title">Partly / not sure</h2>
+    <div class="report-section-heading" data-status="partial">
+      <h2 id="report-partly-title">Partly / not sure</h2>
+      <span class="report-section-count">{{ partly }} {{ 'item' if partly == 1 else 'items' }}</span>
+    </div>
     {% if pdesc %}
       {% for rule, change in pdesc %}
         {{ report_item(rule, 'Partly / not sure · self-reported', 'status-partial', change) }}
@@ -90,7 +122,10 @@
   </section>
 
   <section class="report-section" aria-labelledby="report-met-title">
-    <h2 id="report-met-title">Met · self-reported</h2>
+    <div class="report-section-heading" data-status="good">
+      <h2 id="report-met-title">Met · self-reported</h2>
+      <span class="report-section-count">{{ met }} {{ 'item' if met == 1 else 'items' }}</span>
+    </div>
     {% if mdesc %}
       {% for rule in mdesc %}
         {{ report_item(rule, 'Met · self-reported', 'status-good') }}
@@ -101,9 +136,12 @@
   </section>
 
   <section class="report-section" aria-labelledby="report-unanswered-title">
-    <h2 id="report-unanswered-title">Unanswered · incomplete</h2>
-    <p>These items have no completed answer recorded and are not counted as met.</p>
+    <div class="report-section-heading" data-status="unchecked">
+      <h2 id="report-unanswered-title">Unanswered · incomplete</h2>
+      <span class="report-section-count">{{ unchecked }} {{ 'item' if unchecked == 1 else 'items' }}</span>
+    </div>
     {% if udesc %}
+      <p class="report-note">These items have no completed answer recorded and are not counted as met.</p>
       {% for rule in udesc %}
         {{ report_item(rule, 'Incomplete', 'status-unchecked') }}
       {% endfor %}
@@ -112,8 +150,10 @@
     {% endif %}
   </section>
 
-  <section class="report-section" aria-labelledby="report-limits-title">
-    <h2 id="report-limits-title">How to use this report</h2>
+  <section class="report-section report-guidance" aria-labelledby="report-limits-title">
+    <div class="report-section-heading">
+      <h2 id="report-limits-title">How to use this report</h2>
+    </div>
     <p>Review the recommendations alongside the evidence available to your organization. Confirm uncertain answers before using them to guide further work.</p>
     <p class="report-note">This preliminary report does not verify operating system settings, organizational practices, or compliance with a security standard. Automated scan results and independently verified supporting evidence are not part of this report.</p>
   </section>

@@ -418,7 +418,7 @@ async function main() {
     assert.equal(s.prints(), 1);
     await s.page.emulateMedia({ media: 'print' });
     assert.equal(await s.page.locator('main').isVisible(), true);
-    await s.page.pdf({ path: path.join(out, 'sample-report.pdf'), format: 'A4', printBackground: true });
+    await s.page.pdf({ path: path.join(out, 'sample-report.pdf'), format: 'Letter', preferCSSPageSize: true, printBackground: true, tagged: true, outline: true });
     await s.close();
   });
 
