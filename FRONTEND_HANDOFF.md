@@ -23,6 +23,12 @@ The existing backend groups “Partly” and “Not sure”; the labels preserve
 meaning. Assessment record IDs are not relabeled as NIST control numbers.
 The report can be printed or saved as PDF through the browser print dialog.
 
+The visual system uses a dark navy background and blue actions. Red marks not-met
+answers, yellow marks partial or uncertain answers, green marks self-reported met
+answers, and orange marks a running scan. Text labels carry the same meaning when
+color is unavailable. The report has its own print layout and retains evidence
+limits in the exported document.
+
 ## Workflow repairs
 
 Separate changes repair saved-assessment selection and restoration, pair repeated
@@ -53,3 +59,22 @@ Automated scan evidence is not stored in the current report context. The actual
 NIST question set, revision/control mapping, Windows read-only scan verification,
 and historical saved-data compatibility remain backend/data acceptance items.
 The interface and report identify the assessment as preliminary.
+
+The Report 3 verification fixture reproduces its seven manual questions with
+sample answers; it does not install those questions in the team's database.
+Screenshots and exported sample PDFs must be labeled as demonstration evidence.
+
+## Optional browser security proxy
+
+`security/nginx/local.conf` and [the setup handoff](security/README.md) provide an
+opt-in local reverse proxy for the backend owner. It enforces a fixed browser
+origin, protects session and scan request routes, denies framing and outside
+scripts/forms through CSP, and supplies response headers and cookie flags.
+Nothing in the frontend starts or deploys it.
+
+`proxy_checks/` verifies actual NGINX against disposable local HTTP fixtures and
+checks the real rendered frontend in Chromium under that policy. It does not run
+Flask, MySQL or Windows scans. Direct access to the Flask listener bypasses this
+proxy unless the backend owner isolates it or enforces equivalent controls.
+Authentication, assessment ownership, CSRF tokens, secrets, debug-off deployment,
+server validation and production HTTPS remain backend acceptance requirements.

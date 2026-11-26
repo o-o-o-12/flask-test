@@ -89,7 +89,7 @@
     <article class="finding">
       <div class="finding-heading">
         <h3 class="finding-title">Keep unanswered items visible</h3>
-        <span class="status status-unchecked">Incomplete</span>
+        <span class="status status-unchecked">{{ 'All answered' if unchecked == 0 and not udesc else 'Incomplete' }}</span>
       </div>
       {% if udesc %}
         <p class="finding-meta">Assessment item {{ udesc[0].Rule_ID }}</p>

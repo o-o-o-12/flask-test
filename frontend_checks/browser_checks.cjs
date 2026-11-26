@@ -418,7 +418,37 @@ async function main() {
     assert.equal(s.prints(), 1);
     await s.page.emulateMedia({ media: 'print' });
     assert.equal(await s.page.locator('main').isVisible(), true);
-    await s.page.pdf({ path: path.join(out, 'sample-report.pdf'), format: 'A4', printBackground: true });
+    await s.page.pdf({ path: path.join(out, 'sample-report.pdf'), format: 'Letter', preferCSSPageSize: true, printBackground: true, tagged: true, outline: true });
+    await s.close();
+  });
+
+  await check('Report 3 sample exports seven distinct self-reported items and accurate counts', async () => {
+    const sample = JSON.parse(fs.readFileSync(path.join(root, 'report3_fixture.json')));
+    const s = await session();
+    await s.page.goto(origin + '/preview/step5-report3.html');
+    const headings = await s.page.locator('.report-item .finding-title').allTextContents();
+    assert.deepEqual(headings, [301, 302, 303, 304, 305, 306, 307].map(id => 'Assessment item ' + id));
+    assert.deepEqual(await s.page.locator('.summary-value').allTextContents(), ['2', '2', '3', '0']);
+    assert.equal(await s.page.locator('.report-item').count(), 7);
+    for (const [index, item] of sample.questions.entries()) {
+      const row = s.page.locator('.report-item').nth(index);
+      assert.equal(await row.locator('.finding-body').innerText(), item.Description, 'Exact question matches: ' + item.Rule_ID);
+      assert.ok((await row.locator('.finding-meta').innerText()).includes(item.Importance), 'Explanation matches: ' + item.Rule_ID);
+      if (index < 4) assert.ok((await row.locator('.finding-remediation').innerText()).includes(item.Recommendation), 'Recommendation matches: ' + item.Rule_ID);
+    }
+    const text = await s.page.locator('.report-document').innerText();
+    assert.ok(text.includes(sample.standard));
+    assert.match(text, /Sample data/);
+    assert.match(text, /Self-reported questionnaire answers/);
+    assert.match(text, /Automated device-check evidence is not included/);
+    await s.page.screenshot({ path: path.join(out, 'report3-demonstration.png'), fullPage: true });
+    await s.page.emulateMedia({ media: 'print' });
+    assert.equal(await s.page.locator('.report-item:visible').count(), 7, 'Print retains all seven items');
+    assert.equal(await s.page.locator('.preview-banner').isVisible(), false, 'Print omits duplicate preview chrome');
+    assert.ok((await s.page.locator('.report-header .report-note').innerText()).includes('Sample data.'), 'Print retains the report sample disclosure');
+    await s.page.pdf({ path: path.join(out, 'report3-demonstration.pdf'), format: 'Letter', preferCSSPageSize: true, printBackground: true, tagged: true, outline: true });
+    fs.writeFileSync(path.join(out, 'report3-demonstration-source.json'), JSON.stringify(sample, null, 2));
+    result.report3_demonstration = { pdf: 'report3-demonstration.pdf', screenshot: 'report3-demonstration.png', items: 7, counts: { not_met: 2, partly_or_not_sure: 2, met_self_reported: 3, unanswered: 0 }, fixture_sha256: crypto.createHash('sha256').update(fs.readFileSync(path.join(root, 'report3_fixture.json'))).digest('hex'), scope: sample.fixture_note };
     await s.close();
   });
 

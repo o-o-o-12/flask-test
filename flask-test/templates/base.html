@@ -6,6 +6,7 @@
     <meta name="color-scheme" content="dark light">
     <title>{% block title %}Safeguard Audit{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    {% block page_styles %}{% endblock %}
     <script src="{{ url_for('static', filename='js/script.js') }}" defer></script>
 </head>
 <body{% if preview|default(false) %} data-preview="true"{% endif %}>
