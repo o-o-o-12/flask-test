@@ -92,6 +92,7 @@
   }
   body { font-size: var(--report-print-body); line-height: var(--report-line-height); }
   .site-header, .site-footer, .page-shell > .page-heading, .page-shell > .notice, .report-screen-title { display: none !important; }
+  body[data-preview="true"] .preview-banner, body[data-preview="true"] [data-offline-fixture-label] { display: none !important; }
   .report-document { overflow: visible; }
   .report-header { padding: 0 0 var(--space-16); border-top: 0; border-bottom: var(--space-4) solid var(--color-accent); }
   .report-masthead { margin-bottom: var(--space-16); }

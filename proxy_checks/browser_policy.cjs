@@ -38,6 +38,10 @@ async function main() {
     const errors = [];
     const blockedPolicyRequests = [];
     const scriptOrFormRequests = [];
+    // Keep live evidence references so a failed assertion still records events.
+    evidence.observed_policy_violations = violations;
+    evidence.blocked_requests = blockedPolicyRequests;
+    evidence.negative_request_events = scriptOrFormRequests;
     await context.exposeBinding("recordPolicyViolation", (_source, record) => violations.push(record));
     await context.addInitScript(() => {
       document.addEventListener("securitypolicyviolation", event => {
@@ -114,9 +118,11 @@ async function main() {
     evidence.checks.push("Four native questions reach Results and Report; real CSS and print-button intent work without CSP violations");
     evidence.compatibility_violations = [...violations];
 
+    evidence.expected_negative_violations = violations;
     await page.goto(origin + "/_proxy-checks/negative");
     await page.waitForFunction(() => typeof window.externalPolicyProbeExecuted === "undefined");
-    await page.locator("#external-form button").click();
+    // CSP must prevent this navigation; wait for its violation below, not a load.
+    await page.locator("#external-form button").click({ noWaitAfter: true });
     await page.waitForFunction(() => document.querySelector("#external-form") !== null);
     const violationDeadline = Date.now() + 3000;
     while (!violations.some(record => record.directive === "form-action") && Date.now() < violationDeadline) {
@@ -132,6 +138,7 @@ async function main() {
 
     const framePage = await context.newPage();
     const frameFailures = [];
+    evidence.frame_block_evidence = frameFailures;
     framePage.on("console", message => {
       if (message.type() === "error" && /frame-ancestors|X-Frame-Options|refused to (?:frame|display|load)/i.test(message.text())) {
         frameFailures.push(message.text());

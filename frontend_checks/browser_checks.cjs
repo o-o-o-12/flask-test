@@ -444,6 +444,8 @@ async function main() {
     await s.page.screenshot({ path: path.join(out, 'report3-demonstration.png'), fullPage: true });
     await s.page.emulateMedia({ media: 'print' });
     assert.equal(await s.page.locator('.report-item:visible').count(), 7, 'Print retains all seven items');
+    assert.equal(await s.page.locator('.preview-banner').isVisible(), false, 'Print omits duplicate preview chrome');
+    assert.ok((await s.page.locator('.report-header .report-note').innerText()).includes('Sample data.'), 'Print retains the report sample disclosure');
     await s.page.pdf({ path: path.join(out, 'report3-demonstration.pdf'), format: 'Letter', preferCSSPageSize: true, printBackground: true, tagged: true, outline: true });
     fs.writeFileSync(path.join(out, 'report3-demonstration-source.json'), JSON.stringify(sample, null, 2));
     result.report3_demonstration = { pdf: 'report3-demonstration.pdf', screenshot: 'report3-demonstration.png', items: 7, counts: { not_met: 2, partly_or_not_sure: 2, met_self_reported: 3, unanswered: 0 }, fixture_sha256: crypto.createHash('sha256').update(fs.readFileSync(path.join(root, 'report3_fixture.json'))).digest('hex'), scope: sample.fixture_note };

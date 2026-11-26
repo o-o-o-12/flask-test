@@ -157,10 +157,46 @@ async function withPage(options, work) {
   }
 }
 
+function themeSnapshot() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1;
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  const rgba = color => {
+    context.clearRect(0, 0, 1, 1); context.fillStyle = color; context.fillRect(0, 0, 1, 1);
+    return Array.from(context.getImageData(0, 0, 1, 1).data, value => value / 255);
+  };
+  const buttons = Array.from(document.querySelectorAll('.button-primary,.button-secondary')).filter(element => !element.disabled && element.getClientRects().length).map(element => {
+    const style = getComputedStyle(element);
+    return { label: element.textContent.trim(), color: style.color, background_color: style.backgroundColor, foreground: rgba(style.color), background: rgba(style.backgroundColor), transition_property: style.transitionProperty, transition_duration: style.transitionDuration };
+  });
+  const animations = document.getAnimations().map(animation => ({ property: animation.transitionProperty || null, state: animation.playState, current_time: animation.currentTime, duration: animation.effect?.getComputedTiming().duration }));
+  return { theme: document.documentElement.dataset.theme, buttons, animations };
+}
+
 async function load(page, stage, theme) {
   await page.goto(origin + '/runtime/' + stage + '.html');
   if (await page.locator('html').getAttribute('data-theme') !== theme) await page.locator('[data-theme-toggle]').click();
   await page.evaluate(() => document.fonts.ready);
+  const entry = { stage, requested_theme: theme, before: await page.evaluate(themeSnapshot) };
+  report.theme_loads ||= [];
+  report.theme_loads.push(entry);
+  write('theme-readiness', report.theme_loads);
+  const started = performance.now();
+  try {
+    // Observe finite native CSS transitions; do not disable, finish or alter them.
+    await page.waitForFunction(() => document.getAnimations().every(animation => ['finished', 'idle'].includes(animation.playState)), null, { timeout: 2500, polling: 'raf' });
+    entry.after = await page.evaluate(themeSnapshot);
+    entry.elapsed_ms = Math.round(performance.now() - started);
+    assert.equal(entry.after.theme, theme);
+    for (const state of [entry.before, entry.after]) {
+      for (const button of state.buttons) {
+        button.contrast = contrast(button.foreground.slice(0, 3), button.background.slice(0, 3));
+        assert.ok(button.contrast >= 4.5, 'Button text stays readable across theme readiness: ' + button.label + ' = ' + button.contrast);
+      }
+    }
+  } finally {
+    write('theme-readiness', report.theme_loads);
+  }
 }
 
 async function audit(page, name) {

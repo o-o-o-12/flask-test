@@ -12,6 +12,7 @@ The browser consumes rendered local fixtures at `http://safeguard-offline.invali
 | Jinja2 | 3.1.6 | Observed local template runtime |
 | Node | 24.22.3 | Observed local JavaScript runtime |
 | Playwright | 1.62.1 | Observed installed package; matching browser is installed by its official CLI |
+| axe-core | 4.14.1 | Pinned accessibility audit dependency; not shipped with the application |
 | MarkupSafe | 3.0.4 | Aligned with the application requirements by the integration owner; local static pass used 2.1.5, so CI supplies the matching-environment validation |
 
 The packet has its own `package.json`; it does not add a runtime Node dependency to the Flask application. Playwright and its `playwright-core` dependency use exact versions. Installation does not run npm lifecycle scripts. The workflow uses official GitHub Actions pinned to commits that the integration owner verified against the official v4/v5 refs on 2026-11-25.
@@ -30,6 +31,7 @@ python frontend_checks/render_fixtures.py
 python frontend_checks/static_contracts.py
 node --check flask-test/static/js/script.js
 node frontend_checks/browser_checks.cjs
+node frontend_checks/accessibility_checks.cjs
 node frontend_checks/metrics.cjs
 node frontend_checks/mutate.cjs
 ```
@@ -42,7 +44,7 @@ Use an existing owned browser binary without installing another one:
 node frontend_checks/browser_checks.cjs --browser /absolute/path/to/chrome
 ```
 
-The GitHub workflow installs Chromium normally through the official Playwright CLI. Installation failure fails the job; it is not treated as a passed or skipped browser check. This packet does not contain a proxy, mirror, alternate-host workaround, or local browser download.
+The GitHub workflow installs Chromium normally through the official Playwright CLI. Installation failure fails the job; it is not treated as a passed or skipped browser check. The separately owned optional application proxy has its own [policy verification](../security/README.md#verification).
 
 ## Checks and meaning
 
@@ -53,11 +55,17 @@ The GitHub workflow installs Chromium normally through the official Playwright C
 | Static contracts | Native required controls, exact submitted field names/scoring, saved radio selection, Save/Back validation bypass, scan URLs, shared script, landmarks and IDs |
 | Browser behavior | Selection, no-JavaScript native select validation, radio Save/Back/Next/Submit, preview zero-fetch, explicit scans, plain text, HTML/traceback/empty/HTTP errors, timeout/retry/skip, unsafe URL rejection, theme storage denial and print |
 | Browser layout | Five main stage screenshots at 1440px and 320px, with horizontal-overflow assertions; screenshots are sample data and need visual review |
+| Accessibility | axe WCAG A/AA rules, Chromium accessibility tree and computed styles, named controls, 24px targets, native keyboard reachability and visible focus, both themes, forced colors and reduced motion; negative calibrations must detect real defects |
+| Report 3 export | Seven exact manual questions from the supplied report, sample answers yielding 2/2/3/0, distinct record IDs and recommendations, a tagged PDF with outline and an explicit sample-data disclosure |
 | Resource retention | Precise coverage disabled; five warm-up then 30 measured scan/skip/theme cycles, each consuming one fixture and displaying its exact response; zero remaining scan timers, exactly one click handler on each target before/after, forced-GC retained heap growth at most 2 MiB, and at most 20 added DOM nodes |
 | Coverage/complexity | Actual V8 precise coverage ranges and a Babel AST complexity counter; per-function CRAP must be below 30 |
 | Targeted mutation | Four covered critical-path mutations, each in a fresh scratch tree cut from the exact clean committed candidate |
 
 The resource check is a focused leak regression smoke test. Its modest absolute heap/node allowances account for browser bookkeeping. It is not a long-running production memory profile or a broad performance benchmark. Listener counts and timer cleanup have exact assertions.
+
+The accessibility audit records native focus scrolling before and after a bounded settling period without moving focus or scrolling for the application. A deliberate fixed overlay must still fail. Theme transitions also settle before the full-page audit, with button contrast recorded on both sides. Forced-color contrast uses browser-used foreground/background values because [axe issue 3978](https://github.com/dequelabs/axe-core/issues/3978) documents mixed forced/authored colors; raw axe findings remain in the artifact, every other rule stays enforced, and an unreadable forced-color opt-out must be detected. These checks are bounded evidence, not full WCAG or PDF/UA certification.
+
+`report3_fixture.json` is verification-only data. It does not seed a production database or change the assessment framework. `report3-demonstration.pdf` is generated from the actual report template in Chromium; this is distinct from a successful native print-dialog download in the live preview.
 
 The resource session is permanently separate from coverage collection. In the initial green run, precise coverage was active during the forced-GC snapshots, so the recorded heap increase could include coverage-induced retention. V8 documents that precise coverage can keep objects alive artificially; the [Profiler protocol](https://chromedevtools.github.io/devtools-protocol/tot/Profiler/) also describes releasing execution-count records when coverage stops. The application heap gate now runs with coverage off and retains the original 2 MiB budget and all timer/listener/DOM checks. Behavior tests supply coverage independently.
 
