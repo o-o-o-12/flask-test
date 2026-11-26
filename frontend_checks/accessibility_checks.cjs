@@ -18,6 +18,8 @@ const origin = 'http://safeguard-offline.invalid';
 const scanPaths = new Set(['/firewallantivirus', '/update', '/access']);
 const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const calibration = '<!doctype html><html lang="en"><head><title>Audit calibration</title></head><body style="background:white;color:black"><main><h1>Audit calibration</h1><p style="color:#aaa">Known low-contrast text.</p><button></button></main></body></html>';
+const focusCalibration = '<!doctype html><html lang="en" style="scroll-behavior:smooth"><head><title>Focus calibration</title></head><body><main><h1>Focus calibration</h1><button style="margin-top:1500px">Below-fold target</button></main>OVERLAY</body></html>';
+const forcedColorCalibration = '<!doctype html><html lang="en"><head><title>Forced-color calibration</title></head><body style="background:#101820;color:#f4f7fb"><main><h1>Forced-color calibration</h1><p id="forced">The browser supplies this text color.</p><p id="unforced" style="forced-color-adjust:none;color:#aaa;background:white">Intentionally unreadable non-forced text.</p></main></body></html>';
 const report = {
   started: new Date().toISOString(),
   candidate_sha: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: path.dirname(__dirname), encoding: 'utf8' }).trim(),
@@ -32,6 +34,7 @@ const report = {
     'https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast',
     'https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum',
     'https://www.w3.org/WAI/WCAG22/Understanding/focus-visible',
+    'https://github.com/dequelabs/axe-core/issues/3978',
     'https://playwright.dev/docs/api/class-page#page-pdf'
   ]
 };
@@ -108,6 +111,17 @@ async function localRoute(route, scanGate) {
     await route.fulfill({ contentType: 'text/html', body: calibration });
     return;
   }
+  if (url.pathname.startsWith('/focus-') && url.pathname.endsWith('-calibration.html')) {
+    entry.kind = 'known-focus-calibration';
+    const overlay = url.pathname === '/focus-obscured-calibration.html' ? '<div aria-hidden="true" style="position:fixed;inset:0;background:white;z-index:10"></div>' : '';
+    await route.fulfill({ contentType: 'text/html', body: focusCalibration.replace('OVERLAY', overlay) });
+    return;
+  }
+  if (url.pathname === '/forced-color-calibration.html') {
+    entry.kind = 'known-forced-color-calibration';
+    await route.fulfill({ contentType: 'text/html', body: forcedColorCalibration });
+    return;
+  }
   const file = path.resolve(rendered, '.' + url.pathname);
   if (!file.startsWith(rendered + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
     entry.kind = 'blocked';
@@ -172,11 +186,12 @@ async function devtoolsEvidence(cdp, name) {
     const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector });
     if (!nodeId) continue;
     const { computedStyle } = await cdp.send('CSS.getComputedStyleForNode', { nodeId });
-    styles.push({ selector, values: Object.fromEntries(computedStyle.filter(item => /^(color|background-color|font-size|font-weight|line-height|border-.*-color|outline-color|outline-width|display)$/.test(item.name)).map(item => [item.name, item.value])) });
+    styles.push({ selector, values: Object.fromEntries(computedStyle.filter(item => /^(color|-webkit-text-fill-color|forced-color-adjust|background-color|font-size|font-weight|line-height|border-.*-color|outline-color|outline-width|display)$/.test(item.name)).map(item => [item.name, item.value])) });
   }
   write(name + '-computed-styles', styles);
   const headings = exposed.filter(node => node.role?.value === 'heading').map(node => ({ text: node.name?.value, level: node.properties?.find(property => property.name === 'level')?.value.value }));
-  return { exposed_nodes: exposed.length, main_landmarks: exposed.filter(node => node.role?.value === 'main').length, unnamed_controls: controls.filter(node => !node.name?.value.trim()).map(node => node.role.value), controls: controls.length, headings };
+  const bodyStyle = styles.find(item => item.selector === 'body').values;
+  return { exposed_nodes: exposed.length, main_landmarks: exposed.filter(node => node.role?.value === 'main').length, unnamed_controls: controls.filter(node => !node.name?.value.trim()).map(node => node.role.value), controls: controls.length, headings, body_color: bodyStyle.color, body_background: bodyStyle['background-color'] };
 }
 
 async function layoutEvidence(page) {
@@ -216,8 +231,38 @@ function focusSnapshot() {
     index: controls.indexOf(element), tag: element.tagName, label: (element.textContent || element.getAttribute('aria-label') || element.name || '').trim().slice(0, 90),
     focus_visible: element.matches(':focus-visible'), outline_width: parseFloat(style.outlineWidth), outline_style: style.outlineStyle,
     ring: ring.slice(0, 3).map((value, index) => value * ring[3] + background[index] * (1 - ring[3])), background,
+    rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height }, viewport: { width: innerWidth, height: innerHeight }, scroll: { x: scrollX, y: scrollY },
+    center_hit: center ? { tag: center.tagName, id: center.id, class: center.className } : null,
     unobscured: element === center || element.contains(center), skip_link: element.classList.contains('skip-link')
   };
+}
+
+// A Tab key can begin a native smooth scroll. Observe its completion without scrolling or
+// changing focus ourselves; a stationary, covered control must still fail the same hit test.
+async function settledFocus(page) {
+  const before = await page.evaluate(focusSnapshot);
+  const motion = await page.evaluate(async () => {
+    const started = performance.now();
+    const samples = [];
+    let stableFrames = 0;
+    let previous;
+    while (performance.now() - started < 2500 && stableFrames < 3) {
+      await new Promise(requestAnimationFrame);
+      const rect = document.activeElement.getBoundingClientRect();
+      const sample = { ms: Math.round(performance.now() - started), x: rect.x, y: rect.y, scroll_x: scrollX, scroll_y: scrollY };
+      const unchanged = previous && ['x', 'y', 'scroll_x', 'scroll_y'].every(key => Math.abs(sample[key] - previous[key]) < 0.1);
+      stableFrames = unchanged ? stableFrames + 1 : 0;
+      samples.push(sample);
+      previous = sample;
+    }
+    return { stable_frames: stableFrames, elapsed_ms: Math.round(performance.now() - started), samples };
+  });
+  const after = await page.evaluate(focusSnapshot);
+  after.before_settle = before;
+  after.motion = motion;
+  assert.ok(motion.stable_frames >= 3, 'Native focus scrolling settles within the bounded wait');
+  assert.equal(after.index, before.index, 'Waiting does not change focus');
+  return after;
 }
 
 async function keyboardEvidence(page, name) {
@@ -226,7 +271,7 @@ async function keyboardEvidence(page, name) {
   const focus = [];
   for (let step = 0; step < 50; step++) {
     await page.keyboard.press('Tab');
-    const snapshot = await page.evaluate(focusSnapshot);
+    const snapshot = await settledFocus(page);
     if (snapshot.index < 0) continue;
     if (seen.has(snapshot.index)) break;
     seen.add(snapshot.index);
@@ -297,6 +342,56 @@ async function runningCheck(theme) {
   });
 }
 
+// axe-core issue 3978: in forced colors it mixes authored -webkit-text-fill-color
+// with a forced background. Keep that raw audit, but gate contrast on the browser's
+// used `color` and ancestor backgrounds. This path has its own failing canary.
+async function forcedColorEvidence(page, name) {
+  const evidence = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    const rgba = color => {
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = color;
+      context.fillRect(0, 0, 1, 1);
+      return Array.from(context.getImageData(0, 0, 1, 1).data, value => value / 255);
+    };
+    const records = [];
+    const collect = (element, text, rect) => {
+      const style = getComputedStyle(element);
+      if (!rect.width || !rect.height || style.visibility !== 'visible') return;
+      const ancestry = [];
+      for (let parent = element; parent; parent = parent.parentElement) ancestry.unshift(parent);
+      const backgrounds = ancestry.map(parent => getComputedStyle(parent));
+      const unsupported = backgrounds.filter(item => item.backgroundImage !== 'none' || Number(item.opacity) !== 1).map(item => ({ background_image: item.backgroundImage, opacity: item.opacity }));
+      const background = backgrounds.reduce((back, item) => {
+        const color = rgba(item.backgroundColor);
+        return back.map((value, index) => color[index] * color[3] + value * (1 - color[3]));
+      }, [1, 1, 1]);
+      const color = rgba(style.color);
+      const foreground = background.map((value, index) => color[index] * color[3] + value * (1 - color[3]));
+      const large = parseFloat(style.fontSize) >= 24 || parseFloat(style.fontSize) >= 18.6667 && Number(style.fontWeight) >= 700;
+      records.push({ text: text.trim().slice(0, 120), id: element.id, tag: element.tagName, color: style.color, webkit_text_fill_color: style.webkitTextFillColor, forced_color_adjust: style.forcedColorAdjust, foreground, background, threshold: large ? 3 : 4.5, unsupported });
+    };
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const element = node.parentElement;
+      if (!node.textContent.trim() || !element || element.closest('script,style,noscript,option,[aria-hidden="true"],:disabled,[aria-disabled="true"]')) continue;
+      const range = document.createRange(); range.selectNodeContents(node);
+      collect(element, node.textContent, range.getBoundingClientRect());
+    }
+    for (const element of document.querySelectorAll('select:not(:disabled)')) {
+      collect(element, element.selectedOptions[0]?.textContent || element.value, element.getBoundingClientRect());
+    }
+    return { body_color: getComputedStyle(document.body).color, forced_colors: matchMedia('(forced-colors: active)').matches, records };
+  });
+  evidence.records.forEach(item => { item.contrast = contrast(item.foreground, item.background); });
+  evidence.failures = evidence.records.filter(item => item.contrast < item.threshold || item.unsupported.length);
+  evidence.minimum_contrast = Math.min(...evidence.records.map(item => item.contrast));
+  write(name + '-used-color-contrast', evidence);
+  return evidence;
+}
+
 async function mediaCheck(stage) {
   return withPage({ width: 320 }, async ({ page, cdp }) => {
     await load(page, stage, 'dark');
@@ -305,12 +400,47 @@ async function mediaCheck(stage) {
     const axeResult = await audit(page, stage + '-forced-colors');
     const devtools = await devtoolsEvidence(cdp, stage + '-forced-colors');
     const layout = await layoutEvidence(page);
+    const usedColors = await forcedColorEvidence(page, stage + '-forced-colors');
+    await page.screenshot({ path: path.join(out, 'sample-' + stage + '-forced-colors.png'), fullPage: true });
+    write(stage + '-forced-colors-media', { media, layout, used_color_records: usedColors.records.length, minimum_used_color_contrast: usedColors.minimum_contrast });
     assert.ok(media.forced_colors && media.reduced_motion);
     assert.equal(media.scroll_behavior, 'auto');
-    assert.deepEqual(axeResult.violations, []);
+    assert.deepEqual(axeResult.violations.filter(item => item.id !== 'color-contrast'), [], 'All non-contrast axe rules remain enforced in forced colors');
+    assert.ok(usedColors.forced_colors && usedColors.records.length > 0);
+    assert.equal(usedColors.body_color, devtools.body_color, 'DOM used color agrees with Chrome DevTools');
+    assert.deepEqual(usedColors.failures, [], 'Forced-color text meets unchanged WCAG contrast thresholds using browser-used colors');
     assert.ok(layout.scroll_width <= layout.viewport + 1);
-    await page.screenshot({ path: path.join(out, 'sample-' + stage + '-forced-colors.png'), fullPage: true });
-    return { media, axe: axeResult, devtools };
+    return { media, axe: axeResult, devtools, used_color_contrast: { records: usedColors.records.length, minimum: usedColors.minimum_contrast }, contrast_note: 'Raw axe contrast results retained as diagnostics for upstream issue 3978. Browser-used-color checks supply this gate.' };
+  });
+}
+
+async function focusCalibrationCheck() {
+  return withPage({}, async ({ page }) => {
+    const results = {};
+    for (const state of ['scroll', 'obscured']) {
+      await page.goto(origin + '/focus-' + state + '-calibration.html');
+      await page.keyboard.press('Tab');
+      results[state] = await settledFocus(page);
+      write('focus-' + state + '-calibration', results[state]);
+    }
+    assert.ok(results.scroll.scroll.y > 0 && results.scroll.unobscured, 'Native Tab scroll brings the below-fold target into view');
+    assert.equal(results.obscured.unobscured, false, 'A real fixed overlay remains an obstruction after scrolling settles');
+    return results;
+  });
+}
+
+async function forcedColorCalibrationCheck() {
+  return withPage({}, async ({ page, cdp }) => {
+    await page.goto(origin + '/forced-color-calibration.html');
+    await page.emulateMedia({ forcedColors: 'active' });
+    const rawAxe = await audit(page, 'forced-color-calibration');
+    const devtools = await devtoolsEvidence(cdp, 'forced-color-calibration');
+    const usedColors = await forcedColorEvidence(page, 'forced-color-calibration');
+    assert.equal(usedColors.body_color, devtools.body_color);
+    assert.ok(usedColors.records.find(item => item.id === 'forced').contrast >= 4.5, 'Browser-forced text is correctly measured as readable');
+    assert.ok(usedColors.failures.some(item => item.id === 'unforced'), 'Low-contrast forced-color-adjust:none canary must fail');
+    assert.equal(usedColors.failures.length, 1);
+    return { raw_axe: rawAxe, devtools, detected_expected_failure: usedColors.failures };
   });
 }
 
@@ -397,6 +527,8 @@ async function main() {
     assert.ok(ids.includes('button-name'), 'Unnamed-button canary must be detected');
     return { detected_expected_violations: ids };
   }));
+  await check('focus measurement waits for native scrolling and still detects a real overlay', focusCalibrationCheck);
+  await check('forced-color measurement detects an unreadable opt-out canary', forcedColorCalibrationCheck);
   for (const theme of ['dark', 'light']) {
     for (const width of [1440, 320]) {
       for (let stage = 1; stage <= 5; stage++) await check(`stage ${stage}, ${theme}, ${width}px: axe, DevTools, targets, reflow and keyboard`, () => pageCheck('step' + stage, theme, width));

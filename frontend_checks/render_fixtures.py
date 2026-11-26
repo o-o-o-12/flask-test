@@ -58,6 +58,17 @@ def question(step=1, saved=None):
                 desc=[item["Description"] for item in RULES], reason=[item["Importance"] for item in RULES])
 
 
+def report3_fixture():
+    """Independent sample matching the supplied Report 3 manual questionnaire."""
+    sample = json.loads((ROOT / "report3_fixture.json").read_text())
+    questions = sample["questions"]
+    not_met = [[item, item["Recommendation"]] for item in questions if item["answer_value"] == -2]
+    partly = [[item, item["Recommendation"]] for item in questions if item["answer_value"] in (0, 1)]
+    met = [item for item in questions if item["answer_value"] == 2]
+    return dict(current_step=5, standard=sample["standard"], not_met=len(not_met), partly=len(partly),
+                met=len(met), unchecked=0, nmdesc=not_met, pdesc=partly, mdesc=met, udesc=[])
+
+
 def fixtures():
     results = dict(current_step=4, score=1, max_score=6, r_id=[r["Rule_ID"] for r in RULES],
                    answers=["-2", "1", "2", "null"], not_met=1, partly=1, met=1, unchecked=1, total=4,
@@ -84,6 +95,7 @@ def fixtures():
         "step4-empty": ("step4.html", empty_results),
         "step5": ("step5.html", report),
         "step5-empty": ("step5.html", empty_report),
+        "step5-report3": ("step5.html", report3_fixture()),
         "notmet": ("notmet.html", dict(current_step=4, standard="Cyber Essentials · Sample", nmdesc=report["nmdesc"])),
         "notmet-empty": ("notmet.html", dict(current_step=4, standard="Sample standard", nmdesc=[])),
         "partly": ("partly.html", dict(current_step=4, standard="Cyber Essentials · Sample", pdesc=report["pdesc"])),
@@ -102,7 +114,8 @@ def main():
     output = args.out
     output.mkdir(parents=True, exist_ok=True)
     shutil.copytree(args.app / "static", output / "static", dirs_exist_ok=True)
-    manifest = {"mode": "offline frontend fixture; no Flask imports or real transport", "templates": [], "sources": {}, "endpoint_map": ENDPOINTS}
+    manifest = {"mode": "offline frontend fixture; no Flask imports or real transport", "templates": [], "sources": {}, "endpoint_map": ENDPOINTS,
+                "fixture_data": {"report3_fixture.json": hashlib.sha256((ROOT / "report3_fixture.json").read_bytes()).hexdigest()}}
     for path in sorted((args.app / "templates").glob("*.html")):
         env.parse(path.read_text())
         manifest["sources"][str(path.relative_to(args.app))] = hashlib.sha256(path.read_bytes()).hexdigest()
