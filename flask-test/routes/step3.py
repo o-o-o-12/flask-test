@@ -1,4 +1,6 @@
-from flask import Blueprint, render_template, request, jsonify, redirect, url_for, session
+from contextlib import closing
+from routes.answer_mapping import answered_values, serialize_answers, validated_answers
+from flask import Blueprint, render_template, request, jsonify, redirect, url_for, session, flash
 import mysql.connector
 import json
 
@@ -22,68 +24,29 @@ SCORING = [
 
 SCORING_LOOKUP ={option["label"].strip().lower(): option["value"] for option in SCORING}
 def database():
-    connection = mysql.connector.connect(**db_config)
-    cursor = connection.cursor(dictionary=True)
-
-    selected_standard = (session.get("latest_selection") or {}).get("selection")
-    selected_save = (session.get("latest_save") or {}).get("save")
-    if selected_standard:
-        print("NOT HERE TEST")
-        cursor.execute("SELECT Standard_ID From Standards WHERE Name = %s", (selected_standard,))
-
-        id_num = cursor.fetchone()
-        id_num = id_num["Standard_ID"]
-
-            
-        cursor.execute("SELECT COUNT(*) FROM Standard_Rules WHERE Standard_Id = %s", (id_num,))
-        result = cursor.fetchone()
-
-        cursor.execute("SELECT r.Rule_ID, r.Description, r.Importance FROM Rules AS r INNER JOIN Standard_Rules AS sr USING (RULE_ID) WHERE sr.Standard_ID = %s", (id_num,))
-        rules = cursor.fetchall()
-        cursor.close()
-        connection.close()
-        return rules, id_num
-    elif selected_save:
-        print("HERE TEST")
-
-        cursor.execute("SELECT Standard_ID From Saves WHERE Save_ID = %s", (selected_save,))
-        id_num = cursor.fetchone()
-        id_num = id_num["Standard_ID"]
-
-        cursor.execute("SELECT Answer From Saves WHERE Save_ID = %s", (selected_save,))
-        answers = cursor.fetchone()
-             
-        cursor.execute("SELECT COUNT(*) FROM Standard_Rules WHERE Standard_Id = %s", (id_num,))
-        result = cursor.fetchone()
-        
-        cursor.execute("SELECT r.Rule_ID, r.Description, r.Importance FROM Rules AS r INNER JOIN Standard_Rules AS sr USING (RULE_ID) WHERE sr.Standard_ID = %s", (id_num,)) 
-        rules = cursor.fetchall()
-        cursor.close()
-        connection.close()
-        
-        return rules, id_num
+    rules, standard_id, _ = load_assessment()
+    return rules, standard_id
 
 
 @step3.route("/start")
 def start():
-    global RULES;
-    RULES, num = database()
-    session["answers"] = {}
-    return redirect(url_for("step3.survey_section", step=0))
+    endpoint, parameters = initialize_assessment()
+    return redirect(url_for(endpoint, **parameters))
 
 @step3.route("/section/<int:step>", methods=["GET", "POST"])
 def survey_section(step):
-    global RULES;
-    RULES, id_num = database()
-    total_steps = len(RULES)
+    rules, id_num = database()
+    total_steps = len(rules)
+    if not total_steps:
+        return redirect(url_for("step1.selector"))
 
-    if step < 0 or step >= total_steps:
+    if not 0 <= step < total_steps:
         return redirect(url_for("step3.survey_section", step=0))
 
     saved_answers = session.get("answers", {})
 
     if request.method == "POST":
-        current_id = str(RULES[step]["Rule_ID"])
+        current_id = str(rules[step]["Rule_ID"])
         if current_id in request.form:
             saved_answers[current_id] = request.form[current_id]
 
@@ -100,12 +63,12 @@ def survey_section(step):
         elif action == "submit":
             return redirect(url_for("step3.submit_assess"))
 
-    desc = [rule["Description"] for rule in RULES]
-    reas = [reasons["Importance"] for reasons in RULES]
+    desc = [rule["Description"] for rule in rules]
+    reas = [reasons["Importance"] for reasons in rules]
     return render_template(
         "step3.html",
         current_step=3,
-        rule=RULES[step],
+        rule=rules[step],
         step=step,
         total_steps=total_steps,
         options=SCORING,
@@ -134,109 +97,97 @@ def get_result_tier(score, max_score):
 
 @step3.route("/submit")
 def submit_assess():
-
-    global RULES;
-    RULES, id_num = database()
-    r_id = [rule["Rule_ID"] for rule in RULES]
-
-
-    user_answer = session.get("answers", {})
-    if not user_answer:
+    result = store_assessment()
+    if result is None:
         return redirect(url_for("step3.start"))
-
-    converted_values = []
-
-    csv_parts = []
-    complete = 0
-
-    for ids in r_id:
-        ans = user_answer.get(str(ids))
-        if ans is None or str(ans).strip() == "":
-            csv_parts.append("null") 
-        else:
-            val = int(ans)
-            converted_values.append(val)
-            csv_parts.append(str(val))
-            complete += 1
-
-    if complete != len(r_id):
-        complete = 0
-    else:
-        complete = 1
-
-    answers_csv = ",".join(csv_parts)
-    total_score = sum(converted_values)
-
-    max_score = len(user_answer) * max(item["value"] for item in SCORING)
-    tier = get_result_tier(total_score, max_score)   
-    #max_score = len(user_answer) * max(SCORING_LOOKUP.values())
-    #tier = get_result_tier(total_score, max_score)
-    connection = mysql.connector.connect(**db_config)
-    cursor = connection.cursor()
-
-    query = "INSERT INTO save (Standard_ID, Answer, Results, Complete) VALUES (%s, %s,%s, %s)"
-    cursor.execute(query, (id_num, answers_csv,total_score, complete))
-    connection.commit()
-
-    save_id = cursor.lastrowid
-    cursor.close()
-    connection.close()
-
-    session["latest_result"] = {
-    "s_id": save_id,
-    "score": total_score,
-    "max_score": max_score,
-    "tier": tier,
-    }
+    session["latest_result"] = result
     session.pop("answers", None)
     return redirect(url_for("step4.show_results"))
 
 @step3.route("/save")
 def save():
-
-    global RULES;
-    RULES, id_num = database()
-    r_id = [rule["Rule_ID"] for rule in RULES]
-    
-    
-    user_answer = session.get("answers", {})
-    if not user_answer:
+    if store_assessment() is None:
         return redirect(url_for("step3.start"))
-    
-    converted_values = []
+    return render_template("exit.html")
 
-    csv_parts = []
-    complete = 0
-    
-    for ids in r_id:
-        ans = user_answer.get(str(ids))
-        if ans is None or str(ans).strip() == "":
-            csv_parts.append("null") 
-        else:
-            val = int(ans)
-            converted_values.append(val)
-            csv_parts.append(str(val))
-            complete +=1
 
-    if complete != len(r_id):
-        complete = 0
-    else:
-        complete = 1
-    answers_csv = ",".join(csv_parts)
-    total_score = sum(converted_values)
-    
-    #max_score = len(user_answer) * max(item["value"] for item in SCORING)
-    #tier = get_result_tier(total_score, max_score)   
-    connection = mysql.connector.connect(**db_config)
-    cursor = connection.cursor()
-    
-    query = "INSERT INTO save (Standard_ID, Answer, Results, Complete) VALUES (%s, %s,%s, %s)"
-    cursor.execute(query, (id_num, answers_csv,total_score, complete))
-    connection.commit()
-    
-    save_id = cursor.lastrowid
-    cursor.close()
-    connection.close()
-    return render_template(
-        "exit.html"
-    )
+def assessment_selection():
+    selected_save = (session.get("latest_save") or {}).get("save")
+    if selected_save:
+        return "save", selected_save
+    return "standard", (session.get("latest_selection") or {}).get("selection")
+
+
+def selected_assessment(cursor, kind, selection):
+    if kind == "save":
+        cursor.execute("SELECT Standard_ID, Answer, Complete FROM Save WHERE Save_ID = %s", (selection,))
+        saved = cursor.fetchone()
+        if not saved or saved["Complete"] != 0:
+            return None, None
+        return saved["Standard_ID"], saved
+    cursor.execute("SELECT Standard_ID FROM Standards WHERE Name = %s", (selection,))
+    standard = cursor.fetchone()
+    if not standard:
+        return None, None
+    return standard["Standard_ID"], None
+
+
+def load_assessment():
+    kind, selection = assessment_selection()
+    if not selection:
+        return [], None, None
+    with closing(mysql.connector.connect(**db_config)) as connection:
+        with closing(connection.cursor(dictionary=True)) as cursor:
+            standard_id, saved = selected_assessment(cursor, kind, selection)
+            if standard_id is None:
+                return [], None, None
+            cursor.execute(
+                "SELECT r.Rule_ID, r.Description, r.Importance FROM Rules AS r "
+                "INNER JOIN Standard_Rules AS sr USING (RULE_ID) WHERE sr.Standard_ID = %s",
+                (standard_id,),
+            )
+            return cursor.fetchall(), standard_id, saved
+
+
+def restore_answers(rules, saved):
+    if saved is None or "answers" in session:
+        return
+    answers = validated_answers(rules, saved["Answer"])
+    session["answers"] = answered_values(rules, answers)
+
+
+def initialize_assessment():
+    """Initialize the chosen assessment and return the next workflow destination."""
+    rules, _, saved = load_assessment()
+    if not rules:
+        return "step1.selector", {}
+    try:
+        restore_answers(rules, saved)
+    except ValueError:
+        flash("This saved assessment does not match the current rules. Please choose another assessment.")
+        return "step1.selector", {}
+    session.setdefault("answers", {})
+    return "step3.survey_section", {"step": 0}
+
+
+def store_assessment():
+    rules, standard_id = database()
+    user_answers = session.get("answers", {})
+    if not rules or not user_answers:
+        return None
+    answers_csv, total_score, complete = serialize_answers(rules, user_answers)
+    with closing(mysql.connector.connect(**db_config)) as connection:
+        with closing(connection.cursor()) as cursor:
+            cursor.execute(
+                "INSERT INTO Save (Standard_ID, Answer, Results, Complete) VALUES (%s, %s,%s, %s)",
+                (standard_id, answers_csv, total_score, complete),
+            )
+            connection.commit()
+            save_id = cursor.lastrowid
+    max_score = len(user_answers) * max(item["value"] for item in SCORING)
+    return {
+        "s_id": save_id,
+        "score": total_score,
+        "max_score": max_score,
+        "tier": get_result_tier(total_score, max_score),
+    }

@@ -1,13 +1,10 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Safeguard Audit{% endblock %}</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
-</head>
-<body>
-    <h1>Safeguard Audit</h1>
-    <p>Have a nice day.</p>
-</body>
-</html>
+{% extends "base.html" %}
+{% block title %}Session ended · Safeguard Audit{% endblock %}
+{% block content %}
+<section class="panel question-layout" aria-labelledby="exit-title">
+    <p class="eyebrow">Assessment session</p>
+    <h1 class="page-title" id="exit-title">You can take it from here.</h1>
+    <p class="page-intro">Your assessment session has ended. To continue later, return to Start and choose an available saved assessment.</p>
+    <a class="button button-primary" href="{{ url_for('step1.selector') }}">Return to Start</a>
+</section>
+{% endblock %}

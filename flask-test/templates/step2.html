@@ -1,63 +1,48 @@
 {% extends "base.html" %}
-
-{% block title %}Scans - Safeguard Audit{% endblock %}
-
+{% block title %}Scan · Safeguard Audit{% endblock %}
 {% block content %}
-
-    <div>
-        <h6>STEP 2 OF 5</h6>
-        <h2>Check this computer.</h2>
-        <p>These checks only read settings. They never change anything, and nothing<br>
-            and nothing leaves this computer. You choose which groups to run.</p>
-
-        <div>
-            <h4>Protection</h4>
-            <p>Is the Windows firewall on, and is antivirus running and up to date?</p>
-            <div class ="target-text">                
-                <div class="button-group">
-                    <button class="but" id="btn-initial" data-url="{{url_for('step2.double_scan')}}">Run these checks</button>
-                    <button id="skip" >Skip</button>
-                    <button class="but" id="btn-replacement" data-url="{{url_for('step2.double_scan')}}" hidden>Run this group after all</button>
-                </div>
-            </div>
-
-            <script src="{{url_for('static', filename='js/script.js') }}"></script>
-            <p>{{data1}} {{data2}}</p>
+<header class="page-heading">
+    <p class="eyebrow">Step 2 of 5 · Scan</p>
+    <h1 class="page-title">Check this computer.</h1>
+    <p class="page-intro">Choose which Windows checks to request. Review each response, then continue to questions about your business.</p>
+</header>
+<div class="notice notice-info">
+    <strong>You choose each check.</strong>
+    <p>These checks inspect the Windows computer hosting the application. An unavailable, failed, or skipped check remains not checked.</p>
+</div>
+<noscript><div class="notice notice-warning">JavaScript is needed to request device checks. You can still continue to the questionnaire.</div></noscript>
+<div class="scan-grid">
+    {% set groups = [
+        ('protection', 'Protection', 'Check Windows firewall and antivirus information.', 'step2.double_scan'),
+        ('updates', 'Updates', 'Find the most recently installed Windows update.', 'step2.update'),
+        ('access', 'Access', 'Review administrator membership and Remote Desktop information.', 'step2.access')
+    ] %}
+    {% for id, title, description, endpoint in groups %}
+    <section class="scan-card" data-scan-group aria-labelledby="{{ id }}-title" aria-busy="false">
+        <div class="scan-heading">
+            <span class="scan-icon" aria-hidden="true">
+                {% if id == 'protection' %}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 3-7 3v5c0 4 2.8 7.3 7 10 4.2-2.7 7-6 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+                {% elif id == 'updates' %}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.1 6.1A8 8 0 0 1 20 12M4 12a8 8 0 0 0 13.9 5.9"/></svg>
+                {% else %}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
+                {% endif %}
+            </span>
+            <h2 id="{{ id }}-title">{{ title }}</h2>
+            <span class="status status-unchecked" data-scan-status>Not checked</span>
         </div>
-
-        <div>
-            <h4>Updates</h4>
-            <p>
-                When did this PC last install a Windows update?<br><br>
-                What we look at
-                <ul><li>The date of the newest installed windows update</li></ul>
-            </p>
-            <div class ="target-text2">
-            <div class="button-group">
-                    <button class="but2" id="btn-initial2" data-url="{{url_for('step2.update')}}">Run these checks</button>
-                    <button id="skip2" >Skip</button>
-                    <button class="but2" id="btn-replacement2" data-url="{{url_for('step2.update')}}" hidden>Run this group after all</button>
-                </div>
-            </div>
-
-            <script src="{{url_for('static', filename='js/script.js') }}"></script>
+        <p>{{ description }}</p>
+        <p class="scan-output" id="{{ id }}-output" data-scan-output role="status" aria-live="polite" aria-atomic="true">This group has not been checked.</p>
+        <div class="button-row" data-scan-actions>
+            <button class="button button-secondary" type="button" data-scan-run data-url="{{ url_for(endpoint) }}" aria-describedby="{{ id }}-output">Run these checks</button>
+            <button class="button button-quiet" type="button" data-scan-skip>Skip this group</button>
         </div>
-
-        <div>
-            <h4>Access</h4>
-            <p>Is the admin prompt on, and is Remote Desktop switched on?</p>
-            <div class ="target-text3">
-            <div class="button-group">
-                    <button class="but3" id="btn-initial3" data-url="{{url_for('step2.access')}}">Run these checks</button>
-                    <button id="skip3" >Skip</button>
-                    <button class="but3" id="btn-replacement3" data-url="{{url_for('step2.access')}}" hidden>Run this group after all</button>
-                </div>
-            </div>
-
-            <button type="button" data-url="{{ url_for('step3.start') }}" onclick="window.location.href=this.dataset.url"> Go to Step 3 </button>
-
-            <script src="{{url_for('static', filename='js/script.js') }}"></script>
-        </div>
-    </div>
-
+    </section>
+    {% endfor %}
+</div>
+<div class="page-actions">
+    <p class="field-hint">A returned response needs review; it does not establish compliance.</p>
+    <a class="button button-primary" href="{{ url_for('step3.start') }}">Continue to questions <span aria-hidden="true">→</span></a>
+</div>
 {% endblock %}

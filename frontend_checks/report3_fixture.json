@@ -1,0 +1,70 @@
+{
+  "source_document": "ITEC 4750-Report 3-Group 5.docx",
+  "fixture_note": "Verification-only sample answers matching the live Report 3 demonstration. Self-reported preliminary indicators; no Windows evidence or formal compliance determination.",
+  "standard": "NIST SP 800-171 Rev. 2 · Report 3 demonstration",
+  "questions": [
+    {
+      "Rule_ID": 301,
+      "Description": "Is multifactor authentication (MFA) required for business email and system accounts?",
+      "Importance": "A second factor helps protect an account when a password is exposed. Report 3 reference: 3.5.3 (Revision 2). This answer provides a preliminary indicator, not verification of the full requirement.",
+      "Recommendation": "Review multifactor authentication coverage for business email and system accounts.",
+      "control_reference": "3.5.3",
+      "answer_value": -2,
+      "answer_label": "No"
+    },
+    {
+      "Rule_ID": 302,
+      "Description": "Does the business enforce strong, unique passwords for all user accounts?",
+      "Importance": "Strong, unique passwords reduce the risk of one exposed password affecting several accounts. Report 3 reference: 3.5.7 (Revision 2). This answer provides a preliminary indicator, not verification of the full requirement.",
+      "Recommendation": "Review password requirements and account reuse with the system administrator.",
+      "control_reference": "3.5.7",
+      "answer_value": -2,
+      "answer_label": "No"
+    },
+    {
+      "Rule_ID": 303,
+      "Description": "Do work computers automatically lock after a short period of inactivity?",
+      "Importance": "An automatic screen lock limits exposure when a computer is unattended. Report 3 reference: 3.1.10 (Revision 2). This answer provides a preliminary indicator, not verification of the full requirement.",
+      "Recommendation": "Review the screen-lock timeout on work computers and confirm it is applied consistently.",
+      "control_reference": "3.1.10",
+      "answer_value": 0,
+      "answer_label": "Not sure"
+    },
+    {
+      "Rule_ID": 304,
+      "Description": "Do employees receive basic training on spotting phishing and handling sensitive data?",
+      "Importance": "Training helps staff recognize suspicious messages and handle sensitive information safely. Report 3 reference: 3.2.1 (Revision 2). This answer provides a preliminary indicator, not verification of the full requirement.",
+      "Recommendation": "Provide phishing and sensitive-data training, and record who has completed it.",
+      "control_reference": "3.2.1",
+      "answer_value": 1,
+      "answer_label": "Partly"
+    },
+    {
+      "Rule_ID": 305,
+      "Description": "Is there a clear plan for who to contact and what to do if a security incident occurs?",
+      "Importance": "A clear response plan reduces delays when a security incident occurs. Report 3 reference: 3.6.1 (Revision 2). This answer provides a preliminary indicator, not verification of the full requirement.",
+      "Recommendation": "Document incident contacts, reporting steps and the responsibilities of the response team.",
+      "control_reference": "3.6.1",
+      "answer_value": 2,
+      "answer_label": "Yes"
+    },
+    {
+      "Rule_ID": 306,
+      "Description": "Is physical access to work computers, servers, and paper records restricted to authorized staff?",
+      "Importance": "Restricting physical access helps protect work equipment and information. Report 3 reference: 3.10.1 (Revision 2). This answer provides a preliminary indicator, not verification of the full requirement.",
+      "Recommendation": "Review who can enter work areas and access computers, servers and paper records.",
+      "control_reference": "3.10.1",
+      "answer_value": 2,
+      "answer_label": "Yes"
+    },
+    {
+      "Rule_ID": 307,
+      "Description": "Are old hard drives, USBs, and devices securely wiped or destroyed before disposal?",
+      "Importance": "Sanitizing storage helps prevent information leaving the business on retired equipment. Report 3 reference: 3.8.3 (Revision 2). This answer provides a preliminary indicator, not verification of the full requirement.",
+      "Recommendation": "Use an approved sanitization or destruction process and retain a disposal record.",
+      "control_reference": "3.8.3",
+      "answer_value": 2,
+      "answer_label": "Yes"
+    }
+  ]
+}
