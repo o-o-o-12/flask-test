@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark light">
+    <title>{% block title %}Safeguard Audit{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    {% block page_styles %}{% endblock %}
+    <script src="{{ url_for('static', filename='js/script.js') }}" defer></script>
+</head>
+<body{% if preview|default(false) %} data-preview="true"{% endif %}>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <div class="app-shell">
+        <header class="site-header">
+            <div class="brand">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 4.5 6v5.5c0 4.2 3.1 7.6 7.5 9.5 4.4-1.9 7.5-5.3 7.5-9.5V6L12 3Z"/><path d="m8.5 12 2.3 2.3 4.7-4.8"/></svg>
+                </span>
+                <span class="brand-text">
+                    <span class="brand-name">Safeguard Audit</span>
+                    <span class="brand-caption">Understand your next security step</span>
+                </span>
+            </div>
+            <div class="header-actions">
+                <span class="badge badge-neutral">Preliminary assessment</span>
+                <button class="theme-toggle" type="button" data-theme-toggle aria-pressed="false">Light theme</button>
+            </div>
+        </header>
+        {% if preview|default(false) %}
+        <aside class="preview-banner" aria-label="Preview notice">
+            <strong>UI preview · Sample data.</strong> This walkthrough does not run device checks or save assessment records.
+        </aside>
+        {% endif %}
+        {% set active_step = current_step|default(0) %}
+        {% if active_step > 0 %}
+        <nav aria-label="Assessment progress">
+            <ol class="stepper">
+                {% for name in ['Start', 'Scan', 'Questions', 'Results', 'Report'] %}
+                {% set state = 'current' if loop.index == active_step else ('done' if loop.index < active_step else 'upcoming') %}
+                <li class="step" data-state="{{ state }}"{% if state == 'current' %} aria-current="step"{% endif %}>
+                    <span class="step-index" aria-hidden="true">{{ loop.index }}</span>
+                    <span class="step-copy">
+                        <span class="step-name"><span class="sr-only">Step {{ loop.index }}: </span>{{ name }}</span>
+                        <span class="step-state">{{ 'You are here' if state == 'current' else ('Earlier step' if state == 'done' else 'Upcoming') }}</span>
+                    </span>
+                </li>
+                {% endfor %}
+            </ol>
+        </nav>
+        {% endif %}
+        <main class="page-shell" id="main-content" tabindex="-1">
+            {% if get_flashed_messages is defined %}
+                {% for message in get_flashed_messages() %}
+                <div class="notice notice-warning" role="alert">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+            {% block content %}{% endblock %}
+        </main>
+        <footer class="site-footer">
+            <span>Safeguard Audit</span>
+            <span>A starting point for reviewing your security practices.</span>
+        </footer>
+    </div>
+</body>
+</html>

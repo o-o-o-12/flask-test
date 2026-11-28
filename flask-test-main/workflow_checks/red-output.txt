@@ -1,0 +1,358 @@
+test_mismatched_answer_counts_are_rejected_before_rendering (__main__.AnswerMappingTests.test_mismatched_answer_counts_are_rejected_before_rendering) ... 
+  test_mismatched_answer_counts_are_rejected_before_rendering (__main__.AnswerMappingTests.test_mismatched_answer_counts_are_rejected_before_rendering) (function='show_results') ... FAIL
+  test_mismatched_answer_counts_are_rejected_before_rendering (__main__.AnswerMappingTests.test_mismatched_answer_counts_are_rejected_before_rendering) (function='notmet_results') ... FAIL
+  test_mismatched_answer_counts_are_rejected_before_rendering (__main__.AnswerMappingTests.test_mismatched_answer_counts_are_rejected_before_rendering) (function='partly_results') ... FAIL
+  test_mismatched_answer_counts_are_rejected_before_rendering (__main__.AnswerMappingTests.test_mismatched_answer_counts_are_rejected_before_rendering) (function='report') ... FAIL
+test_rendering_does_not_open_unused_database_connections (__main__.AnswerMappingTests.test_rendering_does_not_open_unused_database_connections) ... 
+  test_rendering_does_not_open_unused_database_connections (__main__.AnswerMappingTests.test_rendering_does_not_open_unused_database_connections) (function='show_results') ... FAIL
+  test_rendering_does_not_open_unused_database_connections (__main__.AnswerMappingTests.test_rendering_does_not_open_unused_database_connections) (function='notmet_results') ... FAIL
+  test_rendering_does_not_open_unused_database_connections (__main__.AnswerMappingTests.test_rendering_does_not_open_unused_database_connections) (function='partly_results') ... FAIL
+  test_rendering_does_not_open_unused_database_connections (__main__.AnswerMappingTests.test_rendering_does_not_open_unused_database_connections) (function='report') ... FAIL
+test_repeated_not_met_answers_keep_each_rule_and_remediation (__main__.AnswerMappingTests.test_repeated_not_met_answers_keep_each_rule_and_remediation) ... FAIL
+test_repeated_partial_answers_keep_each_rule_and_remediation (__main__.AnswerMappingTests.test_repeated_partial_answers_keep_each_rule_and_remediation) ... FAIL
+test_report_preserves_every_rule_in_all_five_answer_values (__main__.AnswerMappingTests.test_report_preserves_every_rule_in_all_five_answer_values) ... FAIL
+test_summary_uses_rule_identity_for_remediation (__main__.AnswerMappingTests.test_summary_uses_rule_identity_for_remediation) ... FAIL
+test_query_failures_close_the_cursor_and_connection (__main__.ResourceLifetimeTests.test_query_failures_close_the_cursor_and_connection) ... 
+  test_query_failures_close_the_cursor_and_connection (__main__.ResourceLifetimeTests.test_query_failures_close_the_cursor_and_connection) (filename='routes/step1.py', function='fetch_standard_names') ... FAIL
+  test_query_failures_close_the_cursor_and_connection (__main__.ResourceLifetimeTests.test_query_failures_close_the_cursor_and_connection) (filename='routes/step1.py', function='fetch_save_ids') ... FAIL
+  test_query_failures_close_the_cursor_and_connection (__main__.ResourceLifetimeTests.test_query_failures_close_the_cursor_and_connection) (filename='routes/step3.py', function='database') ... FAIL
+  test_query_failures_close_the_cursor_and_connection (__main__.ResourceLifetimeTests.test_query_failures_close_the_cursor_and_connection) (filename='routes/step4.py', function='database') ... FAIL
+  test_query_failures_close_the_cursor_and_connection (__main__.ResourceLifetimeTests.test_query_failures_close_the_cursor_and_connection) (filename='routes/step5.py', function='database') ... FAIL
+  test_query_failures_close_the_cursor_and_connection (__main__.ResourceLifetimeTests.test_query_failures_close_the_cursor_and_connection) (filename='routes/step3.py', function='save') ... FAIL
+  test_query_failures_close_the_cursor_and_connection (__main__.ResourceLifetimeTests.test_query_failures_close_the_cursor_and_connection) (filename='routes/step3.py', function='submit_assess') ... FAIL
+test_concurrent_sessions_cannot_replace_each_others_rules (__main__.SessionBoundaryTests.test_concurrent_sessions_cannot_replace_each_others_rules) ... FAIL
+test_invalid_or_completed_resume_does_not_modify_state (__main__.SessionBoundaryTests.test_invalid_or_completed_resume_does_not_modify_state) ... 
+  test_invalid_or_completed_resume_does_not_modify_state (__main__.SessionBoundaryTests.test_invalid_or_completed_resume_does_not_modify_state) (category='999') ... FAIL
+  test_invalid_or_completed_resume_does_not_modify_state (__main__.SessionBoundaryTests.test_invalid_or_completed_resume_does_not_modify_state) (category='8') ... FAIL
+  test_invalid_or_completed_resume_does_not_modify_state (__main__.SessionBoundaryTests.test_invalid_or_completed_resume_does_not_modify_state) (category='') ... FAIL
+test_new_assessment_clears_previous_save_and_answers (__main__.SessionBoundaryTests.test_new_assessment_clears_previous_save_and_answers) ... FAIL
+test_no_process_global_rules_assignments (__main__.SessionBoundaryTests.test_no_process_global_rules_assignments) ... FAIL
+test_resume_clears_conflicting_selection_and_previous_assessment_state (__main__.SessionBoundaryTests.test_resume_clears_conflicting_selection_and_previous_assessment_state) ... FAIL
+test_resume_restores_answers_and_uses_saved_standard_despite_stale_selection (__main__.SessionBoundaryTests.test_resume_restores_answers_and_uses_saved_standard_despite_stale_selection) ... FAIL
+test_unknown_action_is_rejected (__main__.SessionBoundaryTests.test_unknown_action_is_rejected) ... FAIL
+
+======================================================================
+FAIL: test_mismatched_answer_counts_are_rejected_before_rendering (__main__.AnswerMappingTests.test_mismatched_answer_counts_are_rejected_before_rendering) (function='show_results')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/ffc89041cf1a/verification/workflow-incidents/test_workflow_incidents.py", line 174, in test_mismatched_answer_counts_are_rejected_before_rendering
+    self.assertEqual(result.get('redirect'), ('step1.selector', {}))
+AssertionError: None != ('step1.selector', {})
+
+======================================================================
+FAIL: test_mismatched_answer_counts_are_rejected_before_rendering (__main__.AnswerMappingTests.test_mismatched_answer_counts_are_rejected_before_rendering) (function='notmet_results')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/ffc89041cf1a/verification/workflow-incidents/test_workflow_incidents.py", line 174, in test_mismatched_answer_counts_are_rejected_before_rendering
+    self.assertEqual(result.get('redirect'), ('step1.selector', {}))
+AssertionError: None != ('step1.selector', {})
+
+======================================================================
+FAIL: test_mismatched_answer_counts_are_rejected_before_rendering (__main__.AnswerMappingTests.test_mismatched_answer_counts_are_rejected_before_rendering) (function='partly_results')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/ffc89041cf1a/verification/workflow-incidents/test_workflow_incidents.py", line 174, in test_mismatched_answer_counts_are_rejected_before_rendering
+    self.assertEqual(result.get('redirect'), ('step1.selector', {}))
+AssertionError: None != ('step1.selector', {})
+
+======================================================================
+FAIL: test_mismatched_answer_counts_are_rejected_before_rendering (__main__.AnswerMappingTests.test_mismatched_answer_counts_are_rejected_before_rendering) (function='report')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/ffc89041cf1a/verification/workflow-incidents/test_workflow_incidents.py", line 174, in test_mismatched_answer_counts_are_rejected_before_rendering
+    self.assertEqual(result.get('redirect'), ('step1.selector', {}))
+AssertionError: None != ('step1.selector', {})
+
+======================================================================
+FAIL: test_rendering_does_not_open_unused_database_connections (__main__.AnswerMappingTests.test_rendering_does_not_open_unused_database_connections) (function='show_results')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/ffc89041cf1a/verification/workflow-incidents/test_workflow_incidents.py", line 167, in test_rendering_does_not_open_unused_database_connections
+    self.assertEqual(fixture.connections, [])
+AssertionError: Lists differ: [<__main__.ConnectionFixture object at 0x7f5f23b3bb60>] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+<__main__.ConnectionFixture object at 0x7f5f23b3bb60>
+
+- [<__main__.ConnectionFixture object at 0x7f5f23b3bb60>]
++ []
+
+======================================================================
+FAIL: test_rendering_does_not_open_unused_database_connections (__main__.AnswerMappingTests.test_rendering_does_not_open_unused_database_connections) (function='notmet_results')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/ffc89041cf1a/verification/workflow-incidents/test_workflow_incidents.py", line 167, in test_rendering_does_not_open_unused_database_connections
+    self.assertEqual(fixture.connections, [])
+AssertionError: Lists differ: [<__main__.ConnectionFixture object at 0x7f5f23b649e0>] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+<__main__.ConnectionFixture object at 0x7f5f23b649e0>
+
+- [<__main__.ConnectionFixture object at 0x7f5f23b649e0>]
++ []
+
+======================================================================
+FAIL: test_rendering_does_not_open_unused_database_connections (__main__.AnswerMappingTests.test_rendering_does_not_open_unused_database_connections) (function='partly_results')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/ffc89041cf1a/verification/workflow-incidents/test_workflow_incidents.py", line 167, in test_rendering_does_not_open_unused_database_connections
+    self.assertEqual(fixture.connections, [])
+AssertionError: Lists differ: [<__main__.ConnectionFixture object at 0x7f5f23e59160>] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+<__main__.ConnectionFixture object at 0x7f5f23e59160>
+
+- [<__main__.ConnectionFixture object at 0x7f5f23e59160>]
++ []
+
+======================================================================
+FAIL: test_rendering_does_not_open_unused_database_connections (__main__.AnswerMappingTests.test_rendering_does_not_open_unused_database_connections) (function='report')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/ffc89041cf1a/verification/workflow-incidents/test_workflow_incidents.py", line 167, in test_rendering_does_not_open_unused_database_connections
+    self.assertEqual(fixture.connections, [])
+AssertionError: Lists differ: [<__main__.ConnectionFixture object at 0x7f5f23b65310>] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+<__main__.ConnectionFixture object at 0x7f5f23b65310>
+
+- [<__main__.ConnectionFixture object at 0x7f5f23b65310>]
++ []
+
+======================================================================
+FAIL: test_repeated_not_met_answers_keep_each_rule_and_remediation (__main__.AnswerMappingTests.test_repeated_not_met_answers_keep_each_rule_and_remediation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/ffc89041cf1a/verification/workflow-incidents/test_workflow_incidents.py", line 140, in test_repeated_not_met_answers_keep_each_rule_and_remediation
+    self.assertEqual([row[0]['Rule_ID'] for row in result['nmdesc']], [10, 20])
+AssertionError: Lists differ: [10, 10] != [10, 20]
+
+First differing element 1:
+10
+20
+
+- [10, 10]
+?      ^
+
++ [10, 20]
+?      ^
+
+
+======================================================================
+FAIL: test_repeated_partial_answers_keep_each_rule_and_remediation (__main__.AnswerMappingTests.test_repeated_partial_answers_keep_each_rule_and_remediation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/ffc89041cf1a/verification/workflow-incidents/test_workflow_incidents.py", line 145, in test_repeated_partial_answers_keep_each_rule_and_remediation
+    self.assertEqual([row[0]['Rule_ID'] for row in result['pdesc']], [30, 40, 50, 60])
+AssertionError: Lists differ: [30, 30, 50, 50] != [30, 40, 50, 60]
+
+First differing element 1:
+30
+40
+
+- [30, 30, 50, 50]
+?      ^       ^
+
++ [30, 40, 50, 60]
+?      ^       ^
+
+
+======================================================================
+FAIL: test_report_preserves_every_rule_in_all_five_answer_values (__main__.AnswerMappingTests.test_report_preserves_every_rule_in_all_five_answer_values)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/ffc89041cf1a/verification/workflow-incidents/test_workflow_incidents.py", line 150, in test_report_preserves_every_rule_in_all_five_answer_values
+    self.assertEqual([row[0]['Rule_ID'] for row in result['nmdesc']], [10, 20])
+AssertionError: Lists differ: [10, 10] != [10, 20]
+
+First differing element 1:
+10
+20
+
+- [10, 10]
+?      ^
+
++ [10, 20]
+?      ^
+
+
+======================================================================
+FAIL: test_summary_uses_rule_identity_for_remediation (__main__.AnswerMappingTests.test_summary_uses_rule_identity_for_remediation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/ffc89041cf1a/verification/workflow-incidents/test_workflow_incidents.py", line 159, in test_summary_uses_rule_identity_for_remediation
+    self.assertEqual(result['nmdesc'][1], 'Fix 10')
+AssertionError: 'Fix 100' != 'Fix 10'
+- Fix 100
+?       -
++ Fix 10
+
+
+======================================================================
+FAIL: test_query_failures_close_the_cursor_and_connection (__main__.ResourceLifetimeTests.test_query_failures_close_the_cursor_and_connection) (filename='routes/step1.py', function='fetch_standard_names')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/ffc89041cf1a/verification/workflow-incidents/test_workflow_incidents.py", line 270, in test_query_failures_close_the_cursor_and_connection
+    self.assertTrue(all(c.closed for c in fixture.connections), 'Connection leaked on query failure')
+AssertionError: False is not true : Connection leaked on query failure
+
+======================================================================
+FAIL: test_query_failures_close_the_cursor_and_connection (__main__.ResourceLifetimeTests.test_query_failures_close_the_cursor_and_connection) (filename='routes/step1.py', function='fetch_save_ids')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/ffc89041cf1a/verification/workflow-incidents/test_workflow_incidents.py", line 270, in test_query_failures_close_the_cursor_and_connection
+    self.assertTrue(all(c.closed for c in fixture.connections), 'Connection leaked on query failure')
+AssertionError: False is not true : Connection leaked on query failure
+
+======================================================================
+FAIL: test_query_failures_close_the_cursor_and_connection (__main__.ResourceLifetimeTests.test_query_failures_close_the_cursor_and_connection) (filename='routes/step3.py', function='database')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/ffc89041cf1a/verification/workflow-incidents/test_workflow_incidents.py", line 270, in test_query_failures_close_the_cursor_and_connection
+    self.assertTrue(all(c.closed for c in fixture.connections), 'Connection leaked on query failure')
+AssertionError: False is not true : Connection leaked on query failure
+
+======================================================================
+FAIL: test_query_failures_close_the_cursor_and_connection (__main__.ResourceLifetimeTests.test_query_failures_close_the_cursor_and_connection) (filename='routes/step4.py', function='database')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/ffc89041cf1a/verification/workflow-incidents/test_workflow_incidents.py", line 270, in test_query_failures_close_the_cursor_and_connection
+    self.assertTrue(all(c.closed for c in fixture.connections), 'Connection leaked on query failure')
+AssertionError: False is not true : Connection leaked on query failure
+
+======================================================================
+FAIL: test_query_failures_close_the_cursor_and_connection (__main__.ResourceLifetimeTests.test_query_failures_close_the_cursor_and_connection) (filename='routes/step5.py', function='database')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/ffc89041cf1a/verification/workflow-incidents/test_workflow_incidents.py", line 270, in test_query_failures_close_the_cursor_and_connection
+    self.assertTrue(all(c.closed for c in fixture.connections), 'Connection leaked on query failure')
+AssertionError: False is not true : Connection leaked on query failure
+
+======================================================================
+FAIL: test_query_failures_close_the_cursor_and_connection (__main__.ResourceLifetimeTests.test_query_failures_close_the_cursor_and_connection) (filename='routes/step3.py', function='save')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/ffc89041cf1a/verification/workflow-incidents/test_workflow_incidents.py", line 270, in test_query_failures_close_the_cursor_and_connection
+    self.assertTrue(all(c.closed for c in fixture.connections), 'Connection leaked on query failure')
+AssertionError: False is not true : Connection leaked on query failure
+
+======================================================================
+FAIL: test_query_failures_close_the_cursor_and_connection (__main__.ResourceLifetimeTests.test_query_failures_close_the_cursor_and_connection) (filename='routes/step3.py', function='submit_assess')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/ffc89041cf1a/verification/workflow-incidents/test_workflow_incidents.py", line 270, in test_query_failures_close_the_cursor_and_connection
+    self.assertTrue(all(c.closed for c in fixture.connections), 'Connection leaked on query failure')
+AssertionError: False is not true : Connection leaked on query failure
+
+======================================================================
+FAIL: test_concurrent_sessions_cannot_replace_each_others_rules (__main__.SessionBoundaryTests.test_concurrent_sessions_cannot_replace_each_others_rules)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/ffc89041cf1a/verification/workflow-incidents/test_workflow_incidents.py", line 250, in test_concurrent_sessions_cannot_replace_each_others_rules
+    self.assertEqual(outcomes['a']['rule']['Description'], 'Session A')
+AssertionError: 'Session B' != 'Session A'
+- Session B
+?         ^
++ Session A
+?         ^
+
+
+======================================================================
+FAIL: test_invalid_or_completed_resume_does_not_modify_state (__main__.SessionBoundaryTests.test_invalid_or_completed_resume_does_not_modify_state) (category='999')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/ffc89041cf1a/verification/workflow-incidents/test_workflow_incidents.py", line 201, in test_invalid_or_completed_resume_does_not_modify_state
+    self.assertEqual(state, {'preference': 'keep'})
+AssertionError: {'preference': 'keep', 'latest_save': {'save': '999'}} != {'preference': 'keep'}
+
+======================================================================
+FAIL: test_invalid_or_completed_resume_does_not_modify_state (__main__.SessionBoundaryTests.test_invalid_or_completed_resume_does_not_modify_state) (category='8')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/ffc89041cf1a/verification/workflow-incidents/test_workflow_incidents.py", line 201, in test_invalid_or_completed_resume_does_not_modify_state
+    self.assertEqual(state, {'preference': 'keep'})
+AssertionError: {'preference': 'keep', 'latest_save': {'save': '8'}} != {'preference': 'keep'}
+
+======================================================================
+FAIL: test_invalid_or_completed_resume_does_not_modify_state (__main__.SessionBoundaryTests.test_invalid_or_completed_resume_does_not_modify_state) (category='')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/ffc89041cf1a/verification/workflow-incidents/test_workflow_incidents.py", line 201, in test_invalid_or_completed_resume_does_not_modify_state
+    self.assertEqual(state, {'preference': 'keep'})
+AssertionError: {'preference': 'keep', 'latest_save': {'save': ''}} != {'preference': 'keep'}
+
+======================================================================
+FAIL: test_new_assessment_clears_previous_save_and_answers (__main__.SessionBoundaryTests.test_new_assessment_clears_previous_save_and_answers)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/ffc89041cf1a/verification/workflow-incidents/test_workflow_incidents.py", line 194, in test_new_assessment_clears_previous_save_and_answers
+    self.assertEqual(state, {'latest_selection': {'selection': 'Current standard'}, 'preference': 'keep'})
+AssertionError: {'latest_save': {'save': '7'}, 'answers': {'10': '1[105 chars]rd'}} != {'latest_selection': {'selection': 'Current standar[21 chars]eep'}
+
+======================================================================
+FAIL: test_no_process_global_rules_assignments (__main__.SessionBoundaryTests.test_no_process_global_rules_assignments)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/ffc89041cf1a/verification/workflow-incidents/test_workflow_incidents.py", line 255, in test_no_process_global_rules_assignments
+    self.assertEqual([n.lineno for n in ast.walk(tree) if isinstance(n, ast.Global) and 'RULES' in n.names], [])
+AssertionError: Lists differ: [69, 76, 138, 197] != []
+
+First list contains 4 additional elements.
+First extra element 0:
+69
+
+- [69, 76, 138, 197]
++ []
+
+======================================================================
+FAIL: test_resume_clears_conflicting_selection_and_previous_assessment_state (__main__.SessionBoundaryTests.test_resume_clears_conflicting_selection_and_previous_assessment_state)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/ffc89041cf1a/verification/workflow-incidents/test_workflow_incidents.py", line 188, in test_resume_clears_conflicting_selection_and_previous_assessment_state
+    self.assertEqual(state, {'latest_save': {'save': '7'}, 'preference': 'keep'})
+AssertionError: {'latest_selection': {'selection': 'Current standar[105 chars]'7'}} != {'latest_save': {'save': '7'}, 'preference': 'keep'}
+
+======================================================================
+FAIL: test_resume_restores_answers_and_uses_saved_standard_despite_stale_selection (__main__.SessionBoundaryTests.test_resume_restores_answers_and_uses_saved_standard_despite_stale_selection)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/ffc89041cf1a/verification/workflow-incidents/test_workflow_incidents.py", line 212, in test_resume_restores_answers_and_uses_saved_standard_despite_stale_selection
+    self.assertEqual(state.get('answers'), {'10': '2', '30': '-2'})
+AssertionError: {} != {'10': '2', '30': '-2'}
+- {}
++ {'10': '2', '30': '-2'}
+
+======================================================================
+FAIL: test_unknown_action_is_rejected (__main__.SessionBoundaryTests.test_unknown_action_is_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/ffc89041cf1a/verification/workflow-incidents/test_workflow_incidents.py", line 206, in test_unknown_action_is_rejected
+    self.assertEqual(result['redirect'], ('step1.selector', {}))
+AssertionError: Tuples differ: ('second', {}) != ('step1.selector', {})
+
+First differing element 0:
+'second'
+'step1.selector'
+
+- ('second', {})
++ ('step1.selector', {})
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.044s
+
+FAILED (failures=28)
+NOT HERE TEST
+ITS HERE TEST
+[7]
+ITS HERE TEST
+[7]
+ITS HERE TEST
+[7]
+NOT HERE TEST
+ITS HERE TEST
+[7]
+NOT HERE TEST
