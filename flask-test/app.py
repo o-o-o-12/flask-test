@@ -4,9 +4,11 @@ from routes.step2 import step2
 from routes.step3 import step3
 from routes.step4 import step4
 from routes.step5 import step5
+from settings import SECRET_KEY
 
 app = Flask(__name__)
-app.secret_key = "replace_with_a_secure_key"
+app.secret_key = SECRET_KEY
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
 app.register_blueprint(step1)
 app.register_blueprint(step2)
@@ -40,4 +42,4 @@ def fifth():
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run()

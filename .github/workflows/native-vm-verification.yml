@@ -1,0 +1,180 @@
+name: Native VM end-to-end verification
+'on':
+  push:
+    branches:
+    - fix/portable-vm-assessments
+    - main
+  pull_request: {}
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: native-vm-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows-real-application:
+    runs-on: windows-2022
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - app: flask-test
+          label: canonical
+        - app: flask-test-main/flask-test
+          label: nested-password-copy
+    env:
+      VM_APP_DIR: ${{ matrix.app }}
+      VM_BASE_URL: http://127.0.0.1:5123
+      VM_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        ref: ${{ github.event.pull_request.head.sha || github.sha }}
+        persist-credentials: false
+    - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+      with:
+        python-version: '3.12'
+    - name: Verify source identity and sealed regression bytes
+      shell: python
+      run: |
+        import hashlib, os, pathlib, subprocess
+        actual = subprocess.check_output(['git','rev-parse','HEAD'], text=True).strip()
+        assert actual == os.environ['VM_SOURCE_SHA'], (actual, os.environ['VM_SOURCE_SHA'])
+        sealed = {
+            'vm_checks/browser.cjs': 'b5548715c5f20711fc66dab583809883d69fba2a16a39279ad3b44287a8013f1',
+            'vm_checks/windows_vm_probe.py': '04243f54f4c676dd18383ebb43ddf487ea1a19d1adb1e806d87c8a84969dd151',
+            'vm_checks/test_repair_contract.py': '35ccaf9ad415bc23cf70b47ff7baa5f4ead1a2f6010b08e030024bb573e5b5be',
+            'vm_checks/test_variant_boundary.py': '0bc1d4a2790c2184dafabf477a5bbaf708cc80ea6b31c024cd0e8e7a83a62a53',
+        }
+        for name, expected in sealed.items():
+            assert hashlib.sha256(pathlib.Path(name).read_bytes()).hexdigest() == expected, name
+        print('Verified candidate:', actual)
+        print('Sealed regression files unchanged:', len(sealed))
+    - name: Install this application's full committed Windows requirements
+      shell: python
+      run: |
+        import os, pathlib, subprocess, sys
+        out = pathlib.Path(os.environ['RUNNER_TEMP']) / 'vm-evidence'
+        with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as environment:
+            environment.write(f'VM_EVIDENCE_DIR={out}\n')
+            environment.write(f"VM_BROWSER_SCRIPT={pathlib.Path.cwd() / 'vm_checks/run_browser_checks.cjs'}\n")
+        out.mkdir(parents=True, exist_ok=True)
+        raw = (pathlib.Path(os.environ['VM_APP_DIR']) / 'requirements.txt').read_bytes()
+        decoded = raw.decode('utf-16' if raw[:2] in (b'\xff\xfe', b'\xfe\xff') else 'utf-8-sig')
+        requirements = out / 'full-requirements.txt'
+        requirements.write_text(decoded, encoding='utf-8')
+        subprocess.run([sys.executable, '-m', 'pip', 'install', '--disable-pip-version-check', '--no-input', '-r', str(requirements)], check=True, timeout=180)
+        subprocess.run([sys.executable, '-m', 'pip', 'check'], check=True, timeout=30)
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: 24.22.3
+    - name: Install committed browser verification dependencies
+      shell: pwsh
+      run: |
+        npm --prefix frontend_checks install --ignore-scripts --no-package-lock --no-audit --no-fund
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        Push-Location frontend_checks
+        npx --no-install playwright install chromium
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        Pop-Location
+    - name: Execute real native scans, real MySQL, real Flask and real Chromium
+      shell: pwsh
+      run: python vm_checks/windows_candidate_probe.py
+    - name: Retain VM results, logs, screenshots and report PDF
+      if: always()
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: native-vm-${{ matrix.label }}-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/vm-evidence/
+        retention-days: 14
+        if-no-files-found: warn
+  linux-real-application:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - app: flask-test
+          label: canonical
+        - app: flask-test-main/flask-test
+          label: nested-password-copy
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: disposable-vm-root-only
+          MYSQL_DATABASE: safeguard_vm
+          MYSQL_USER: safeguard_fixture
+          MYSQL_PASSWORD: disposable-vm-fixture-only
+        ports:
+        - 3306:3306
+        options: --health-cmd="mysqladmin ping -h 127.0.0.1" --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      VM_APP_DIR: ${{ matrix.app }}
+      VM_BASE_URL: http://127.0.0.1:5123
+      VM_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      SAFEGUARD_DISPOSABLE_VM: '1'
+      SAFEGUARD_DB_HOST: 127.0.0.1
+      SAFEGUARD_DB_PORT: '3306'
+      SAFEGUARD_DB_NAME: safeguard_vm
+      SAFEGUARD_DB_USER: safeguard_fixture
+      SAFEGUARD_DB_PASSWORD: disposable-vm-fixture-only
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        ref: ${{ github.event.pull_request.head.sha || github.sha }}
+        persist-credentials: false
+    - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+      with:
+        python-version: '3.12'
+    - name: Verify source identity and sealed regression bytes
+      shell: python
+      run: |
+        import hashlib, os, pathlib, subprocess
+        actual = subprocess.check_output(['git','rev-parse','HEAD'], text=True).strip()
+        assert actual == os.environ['VM_SOURCE_SHA'], (actual, os.environ['VM_SOURCE_SHA'])
+        sealed = {
+            'vm_checks/browser.cjs': 'b5548715c5f20711fc66dab583809883d69fba2a16a39279ad3b44287a8013f1',
+            'vm_checks/windows_vm_probe.py': '04243f54f4c676dd18383ebb43ddf487ea1a19d1adb1e806d87c8a84969dd151',
+            'vm_checks/test_repair_contract.py': '35ccaf9ad415bc23cf70b47ff7baa5f4ead1a2f6010b08e030024bb573e5b5be',
+            'vm_checks/test_variant_boundary.py': '0bc1d4a2790c2184dafabf477a5bbaf708cc80ea6b31c024cd0e8e7a83a62a53',
+        }
+        for name, expected in sealed.items():
+            assert hashlib.sha256(pathlib.Path(name).read_bytes()).hexdigest() == expected, name
+        print('Verified candidate:', actual)
+        print('Sealed regression files unchanged:', len(sealed))
+    - name: Install application's committed requirements
+      shell: python
+      run: |
+        import os, pathlib, subprocess, sys
+        out = pathlib.Path(os.environ['RUNNER_TEMP']) / 'vm-evidence'
+        out.mkdir(parents=True, exist_ok=True)
+        with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as environment:
+            environment.write(f'VM_EVIDENCE_DIR={out}\n')
+        raw = (pathlib.Path(os.environ['VM_APP_DIR']) / 'requirements.txt').read_bytes()
+        decoded = raw.decode('utf-16' if raw[:2] in (b'\xff\xfe', b'\xfe\xff') else 'utf-8-sig')
+        requirements = out / 'full-requirements.txt'
+        requirements.write_text(decoded, encoding='utf-8')
+        subprocess.run([sys.executable,'-m','pip','install','--disable-pip-version-check','--no-input','-r',str(requirements)],check=True,timeout=180)
+        subprocess.run([sys.executable,'-m','pip','check'],check=True,timeout=30)
+    - name: Run sealed regression contracts
+      run: python -m unittest discover -s vm_checks -p 'test_*.py' -v
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: 24.22.3
+    - name: Install committed browser verification dependencies
+      run: |
+        npm --prefix frontend_checks install --ignore-scripts --no-package-lock --no-audit --no-fund
+        node frontend_checks/node_modules/playwright/cli.js install --with-deps chromium
+    - name: Exercise portable application with real MySQL and Chromium
+      run: python vm_checks/linux_vm_probe.py
+    - name: Retain Linux results, logs, screenshots and report PDF
+      if: always()
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: native-linux-${{ matrix.label }}-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/vm-evidence/
+        retention-days: 14
+        if-no-files-found: warn

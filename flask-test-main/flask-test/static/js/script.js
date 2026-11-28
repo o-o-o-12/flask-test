@@ -65,18 +65,20 @@
     window.addEventListener("pageshow", sync);
   }
 
-    function bindPassword(menu, button, section, input) {
+  function bindPassword(menu, button, section, input) {
     const dropdown = document.getElementById(menu);
     const resumeBtn = document.getElementById(button);
     const passwordSection = document.getElementById(section);
     const passwordInput = document.getElementById(input);
+    if ([dropdown, resumeBtn, passwordSection, passwordInput].includes(null)) return;
 
     dropdown.addEventListener("change", () => {
         if (dropdown.value !== "") {
             resumeBtn.disabled = false;
         }
     });
-    resumeBtn.addEventListener("click", () => {
+    resumeBtn.addEventListener("click", event => {
+        event.preventDefault();
         passwordSection.classList.remove("hidden");
         resumeBtn.classList.add("hidden");
         passwordInput.required = true;
@@ -94,7 +96,7 @@
   const errorMsg = document.getElementById('pw-error');
   const hiddenAction = document.getElementById('hidden-action-input');
 
-  if (!form || !dialog) return;
+  if ([form, dialog, cancelBtn, saveBtn, pwInput, confirmInput, errorMsg, hiddenAction].includes(null)) return;
 
   form.addEventListener('submit', (event) => {
     const triggerBtn = event.submitter;
@@ -102,7 +104,7 @@
     if (triggerBtn && triggerBtn.classList.contains('needs-pw-dialog') && !pwInput.value) {
       event.preventDefault();
       
-      if (hiddenAction && triggerBtn.value) {
+      if (hiddenAction && triggerBtn && triggerBtn.value) {
         hiddenAction.value = triggerBtn.value;
       }
 
@@ -113,7 +115,7 @@
       dialog.showModal();
     }
 
-    if (hiddenAction && triggerBtn.value) {
+    if (hiddenAction && triggerBtn && triggerBtn.value) {
       hiddenAction.disabled = false;
       hiddenAction.value = triggerBtn.value;
     }
@@ -254,6 +256,7 @@
     initPasswordDialog();
     bindSelection("category_select", "start-btn");
     bindSelection("category_select2", "resume-btn");
+    bindSelection("category_select3", "view-btn");
     bindPassword("category_select2", "resume-btn", "password-section", "password");
     bindPassword("category_select3", "view-btn", "password-section2", "password2");
     document.querySelectorAll("[data-scan-group]").forEach(bindScan);

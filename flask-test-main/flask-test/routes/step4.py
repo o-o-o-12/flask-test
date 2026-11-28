@@ -6,14 +6,8 @@ import json
 
 step4 = Blueprint('step4', __name__)
 
-Blueprint.secret_key = "replace_with_a_secure_key"
 
-db_config = {
-    'host': 'localhost',
-    'user': 'root',
-    'password' : '111903',
-    'database' : 'auditing'
-}
+from settings import db_config
 
 SCORING = [
     {"value": -2, "label": "No"},

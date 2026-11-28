@@ -7,14 +7,7 @@ from werkzeug.security import generate_password_hash
 
 step3 = Blueprint('step3', __name__)
 
-Blueprint.secret_key = "replace_with_a_secure_key"
-
-db_config = {
-    'host': 'localhost',
-    'user': 'root',
-    'password' : '111903',
-    'database' : 'auditing'
-}
+from settings import db_config
 
 SCORING = [
     {"value": -2, "label": "No"},
@@ -105,10 +98,13 @@ def get_result_tier(score, max_score):
 
 @step3.route("/submit")
 def submit_assess():
-    if session.get("view") is not None:
-        result = load_save()
+    view = session.pop("view", None)
+    if view is not None:
+        result = load_save(view)
+        if result is None:
+            flash("This completed assessment is unavailable or does not match the current questions.")
+            return redirect(url_for("step1.selector"))
         session["latest_result"] = result
-        session.pop("view", None)
         return redirect(url_for("step4.show_results"))
     
     result = store_assessment()
@@ -210,25 +206,33 @@ def store_assessment():
         "tier": get_result_tier(total_score, max_score),
     }
 
-def load_save():
-    view = session.get("view")
-    s_id = int(str(view).strip("'")) if view is not None else None
+def load_save(save_id):
     with closing(mysql.connector.connect(**db_config)) as connection:
-        with closing(connection.cursor()) as cursor:
+        with closing(connection.cursor(dictionary=True)) as cursor:
             cursor.execute(
-            "SELECT Save_ID, Standard_ID, Answer, Results FROM Save WHERE Save_ID = %s",
-            (s_id,)
+                "SELECT Save_ID, Standard_ID, Answer, Results, Complete FROM Save "
+                "WHERE Save_ID = %s AND Complete = 1", (save_id,),
             )
-            save_file = cursor.fetchone()
-
-    if save_file:
-        save_id, standard_id, answer, results = save_file
-    answer_list = [int(x) for x in answer.split(',')] 
-    max_score = len(answer_list)*2
-    total_score = sum(answer_list)
+            saved = cursor.fetchone()
+            if saved is None:
+                return None
+            cursor.execute(
+                "SELECT r.Rule_ID FROM Rules AS r "
+                "INNER JOIN Standard_Rules AS sr USING (Rule_ID) WHERE sr.Standard_ID = %s",
+                (saved["Standard_ID"],),
+            )
+            rules = cursor.fetchall()
+    try:
+        answers = validated_answers(rules, saved["Answer"])
+    except ValueError:
+        return None
+    if not rules or "null" in answers:
+        return None
+    total_score = sum(int(answer) for answer in answers)
+    max_score = len(rules) * max(item["value"] for item in SCORING)
     return {
-        "s_id": save_id,
-        "score": results,
+        "s_id": saved["Save_ID"],
+        "score": total_score,
         "max_score": max_score,
         "tier": get_result_tier(total_score, max_score),
     }

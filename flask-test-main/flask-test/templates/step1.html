@@ -46,7 +46,7 @@
                     </select>
                     <p class="field-hint" id="resume-hint">{% if saves %}Choose the assessment you want to continue.{% else %}There are no saved assessments available to resume.{% endif %}</p>
                 </div>
-                <button class="button button-secondary" id="resume-btn" type="submit" name="action" value="resume"{% if not saves %} disabled{% endif %}>Resume assessment</button>
+                <button class="button button-secondary" id="resume-btn" type="button" name="action" value="resume"{% if not saves %} disabled{% endif %}>Resume assessment</button>
                 <div id="password-section" class="hidden">
                 <br>
                 <label for="password">Enter Password:&emsp;</label>
@@ -56,23 +56,23 @@
             </form>
         </section>
         <div class="stack">
-        <section class="panel" aria-labelledby="resume-title">
-            <h2 class="panel-title" id="resume-title">View your previous results</h2>
+        <section class="panel" aria-labelledby="view-title">
+            <h2 class="panel-title" id="view-title">View your previous results</h2>
             <form id="category-form3" method="POST" action="{{ url_for('step1.submit') }}">
                 <div class="field">
                     <label class="field-label" for="category_select3">Saved assessment</label>
-                    <select name="category_id3" id="category_select3" aria-describedby="resume-hint" required{% if not saves %} disabled{% endif %}>
+                    <select name="category_id3" id="category_select3" aria-describedby="view-hint" required{% if not completed %} disabled{% endif %}>
                         <option value="" disabled selected>Choose a completed assessment</option>
                         {% for item in completed %}
                         <option value="{{ item }}">Assessment {{ item }}</option>
                         {% endfor %}
                     </select>
-                    <p class="field-hint" id="resume-hint3">{% if completed %}Choose the assessment you want to view.{% else %}There are no completed assessments available to resume.{% endif %}</p>
+                    <p class="field-hint" id="view-hint">{% if completed %}Choose the assessment you want to view.{% else %}There are no completed assessments available to view.{% endif %}</p>
                 </div>
-                <button class="button button-secondary" id="view-btn" type="submit" name="action" value="view"{% if not saves %} disabled{% endif %}>View assessment</button>
+                <button class="button button-secondary" id="view-btn" type="button" name="action" value="view"{% if not completed %} disabled{% endif %}>View assessment</button>
                 <div id="password-section2" class="hidden">
                 <br>
-                <label for="password">Enter Password:&emsp;</label>
+                <label for="password2">Enter Password:&emsp;</label>
                 <input class="password" type="password" name="password" id="password2" required>
                 <button class="button button-primary" type="submit" name="action" value="view">Submit</button>
                 </div>

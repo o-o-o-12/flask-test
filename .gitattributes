@@ -1,0 +1,2 @@
+# Keep sealed verification scripts byte-identical on Windows and Linux.
+/vm_checks/* text eol=lf

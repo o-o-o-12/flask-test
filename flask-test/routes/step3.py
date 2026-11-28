@@ -6,14 +6,8 @@ import json
 
 step3 = Blueprint('step3', __name__)
 
-Blueprint.secret_key = "replace_with_a_secure_key"
 
-db_config = {
-    'host': 'localhost',
-    'user': 'root',
-    'password' : '111903',
-    'database' : 'auditing'
-}
+from settings import db_config
 
 SCORING = [
     {"value": -2, "label": "No"},
@@ -120,9 +114,9 @@ def assessment_selection():
 
 def selected_assessment(cursor, kind, selection):
     if kind == "save":
-        cursor.execute("SELECT Standard_ID, Answer, Complete FROM Save WHERE Save_ID = %s", (selection,))
+        cursor.execute("SELECT * FROM Save WHERE Save_ID = %s", (selection,))
         saved = cursor.fetchone()
-        if not saved or saved["Complete"] != 0:
+        if not saved or saved["Complete"] != 0 or saved.get("Password"):
             return None, None
         return saved["Standard_ID"], saved
     cursor.execute("SELECT Standard_ID FROM Standards WHERE Name = %s", (selection,))

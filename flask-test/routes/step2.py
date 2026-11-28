@@ -1,137 +1,153 @@
-#figure out skip button + how to go to next page
+"""Read-only Windows checks; assessments remain available on other hosts."""
 
-from flask import Blueprint, render_template, request, jsonify
-import mysql.connector
-import subprocess
-import json
 import ctypes
-import winreg
+import json
+import platform
+import subprocess
 
-step2 = Blueprint('step2', __name__)
+from flask import Blueprint
 
-db_config = {
-    'host': 'localhost',
-    'user': 'root',
-    'password' : '111903',
-    'database' : 'auditing'
-}
+
+step2 = Blueprint("step2", __name__)
+WINDOWS_REQUIRED = (
+    "Not checked. These device checks require Windows on the computer running "
+    "Safeguard Audit. You can continue to the questionnaire."
+)
+
+
+def _powershell_json(command):
+    if platform.system() != "Windows":
+        return None
+    try:
+        result = subprocess.run(
+            ["powershell", "-NoProfile", "-NonInteractive", "-Command",
+             "$ErrorActionPreference='Stop'; " + command + " | ConvertTo-Json -Depth 4 -Compress"],
+            capture_output=True, text=True, timeout=5,
+        )
+        if result.returncode != 0 or not result.stdout.strip():
+            return None
+        return json.loads(result.stdout)
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return None
+
+
+def _records(value):
+    if isinstance(value, dict):
+        return [value]
+    return value if isinstance(value, list) else []
+
+
+def _firewall_profiles(records):
+    profiles = {}
+    for record in _records(records):
+        if not isinstance(record, dict):
+            return {}
+        name, enabled = record.get("Name"), record.get("Enabled")
+        if name not in ("Domain", "Private", "Public") or type(enabled) not in (bool, int):
+            return {}
+        if enabled not in (0, 1) or name in profiles:
+            return {}
+        profiles[name] = bool(enabled)
+    return profiles
 
 
 def firewall():
-    cmd = "Get-NetFirewallProfile | Select-Object Name, Enabled | ConvertTo-Json"
-    data = ""
-    count = 0
-    off = []
-    try:
-            result = subprocess.run(["powershell", "-Command", cmd], capture_output=True, text=True, check=True)
-            profiles = json.loads(result.stdout)
-                    
-            if isinstance(profiles, dict):
-                profiles = [profiles]  
+    records = _powershell_json("Get-NetFirewallProfile | Select-Object Name, Enabled")
+    profiles = _firewall_profiles(records)
+    if len(profiles) != 3:
+        return "Windows Firewall: Not checked. All three network profiles could not be read."
+    off = [name for name, enabled in profiles.items() if not enabled]
+    if not off:
+        return "Met. Windows Firewall is on for every network type."
+    if len(off) == 3:
+        return "Not met. Windows Firewall is off for every network type."
+    return "Partially met. Windows Firewall is off for the following profile(s): " + ", ".join(off)
 
-            for profile in profiles:
-                if profile['Enabled'] == 1:
-                    count += 1
-                else:
-                    off.append(profile["Name"])
-            match count:
-                case 0:
-                      data = "Not met. Windows Firewall is off for every network type."
-                case 1 | 2:
-                      data = (f"Partially met. Windows Firewall is off for the following profile(s): ")
-                      data += ", ".join(str(item)for item in off)
-                case 3: data = "Met. Windows Firewall is on for every network type."
-    except subprocess.CalledProcessError as e:
-        data += (f"Failed to query Windows Firewall: {e}")
-    
-    return data
+
+def _definition_age(value):
+    if type(value) is int and 0 <= value < 65535:
+        return f"Microsoft Defender definitions age: {value} day(s). Review against your update policy."
+    return "Microsoft Defender definitions: Not checked. No usable update age was reported."
+
+
+def _defender_status(data):
+    if not isinstance(data, dict):
+        return "Antivirus protection and definitions: Not checked. Status could not be read."
+    fields = (("AntivirusEnabled", "Microsoft Defender antivirus"),
+              ("RealTimeProtectionEnabled", "Microsoft Defender real-time protection"))
+    lines = []
+    for field, label in fields:
+        value = data.get(field)
+        state = ("Enabled" if value else "Disabled") if type(value) is bool else "Not checked"
+        lines.append(f"{label}: {state}.")
+    lines.append(_definition_age(data.get("AntivirusSignatureAge")))
+    return "\n".join(lines)
+
 
 def antivirus():
-    data = ""
-    ps_command = (
-        "Get-CimInstance -Namespace root/SecurityCenter2 "
-        "-ClassName AntiVirusProduct | "
-        "Select-Object displayName, productState | "
-        "ConvertTo-Json"
+    registered = _powershell_json(
+        "Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct "
+        "| Select-Object displayName"
     )
-
-    result = subprocess.run(
-        ["powershell", "-NoProfile", "-Command", ps_command],
-        capture_output=True,
-        text=True,
+    names = [record["displayName"] for record in _records(registered)
+             if isinstance(record, dict) and isinstance(record.get("displayName"), str)
+             and record["displayName"].strip()]
+    defender = _powershell_json(
+        "Get-MpComputerStatus | Select-Object AntivirusEnabled, "
+        "RealTimeProtectionEnabled, AntivirusSignatureAge"
     )
-
-    if result.returncode != 0 or not result.stdout.strip():
-        return jsonify({"antivirus": [], "error": result.stderr.strip()})
-
-    data = json.loads(result.stdout)
-    av_list = [data] if isinstance(data, dict) else data
-
-    decoded_results = []
-    for av in av_list:
-        state = av.get("productState", 0)
-        scanner_byte = (state >> 8) & 0xFF
-        signature_byte = (state >> 16) & 0xFF
-
-        decoded_results.append({
-            "displayName": av.get("displayName"),
-            "status": (
-                "Enabled" if scanner_byte in (0x10, 0x11) else "Disabled"
-            ),
-            "definitions": (
-                "Up to Date" if signature_byte == 0x00 else "Out of Date"
-            ),
-        })
-
-    return decoded_results
+    inventory = ""
+    if names:
+        inventory = ("Registered antivirus products: " + ", ".join(names)
+                     + ". Registration alone does not verify protection.\n")
+    return inventory + _defender_status(defender)
 
 
 @step2.route("/firewallantivirus", methods=["GET"])
 def double_scan():
-    data = ""
-    data1 = firewall()
-    data2 = antivirus()
-    data += data1
-    for i in data2:
-        data += "\nAntivirus: " + i["displayName"]
-        data += "\n Status: " + i["status"]
-        data += "\nCurrency: " + i["definitions"]
-    return data
+    if platform.system() != "Windows":
+        return WINDOWS_REQUIRED
+    return firewall() + "\n" + antivirus()
 
 
 @step2.route("/update", methods=["GET"])
 def update():
-    cmd = 'powershell "(Get-HotFix | Sort-Object -Property InstalledOn -Descending | Select-Object -First 1 | Format-List -Property Description, InstalledOn)"'
-    output = subprocess.check_output(cmd, shell=True, text=True).strip()
-    return output
+    if platform.system() != "Windows":
+        return WINDOWS_REQUIRED
+    data = _powershell_json(
+        "Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 1 "
+        "-Property Description, @{Name='InstalledOn'; Expression={$_.InstalledOn.ToString('yyyy-MM-dd')}}"
+    )
+    if not isinstance(data, dict) or not all(isinstance(data.get(key), str) and data[key].strip()
+                                             for key in ("Description", "InstalledOn")):
+        return "Windows updates: Not checked. No usable installed-update record was returned."
+    return f"Most recent installed update: {data['Description']}\nInstalled on: {data['InstalledOn']}"
+
+
+def _remote_desktop_status():
+    try:
+        import winreg
+
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE,
+                            r"SYSTEM\CurrentControlSet\Control\Terminal Server") as key:
+            value, _ = winreg.QueryValueEx(key, "fDenyTSConnections")
+        if value not in (0, 1):
+            return "Remote Desktop: Not checked. The registry value was not recognized."
+        return "Remote Desktop is ENABLED." if value == 0 else "Remote Desktop is DISABLED."
+    except (ImportError, OSError, AttributeError):
+        return "Remote Desktop: Not checked. Its configuration could not be read."
+
+
+def _administrator_status():
+    try:
+        is_admin = bool(ctypes.windll.shell32.IsUserAnAdmin())
+    except (OSError, AttributeError):
+        return "Administrator privileges: Not checked. The current process could not be queried."
+    return "User is running as an admin." if is_admin else "User is not an admin."
+
 
 @step2.route("/access", methods=["GET"])
 def access():
-    registry_path = r"SYSTEM\\CurrentControlSet\\Control\\Terminal Server"
-    value_name = "fDenyTSConnections"
-    data = ""
-    
-    try:
-        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, registry_path) as key:
-            value, reg_type = winreg.QueryValueEx(key, value_name)
-            
-            if value == 0:
-                data += "Remote Desktop is ENABLED."
-            else:
-                data += "Remote Desktop is DISABLED."
-                
-    except FileNotFoundError:
-        data = "Registry key or value not found. This might not be a standard Windows environment."
-    except PermissionError:
-        data = "Permission denied. Try running the script as an Administrator."
-    except Exception as e:
-        data = (f"An error occurred: {e}")
-
-    info = (f"number: {ctypes.windll.shell32.IsUserAnAdmin()}")
-
-    if info == 0:
-        admin = "\nUser is not an admin."
-    else:
-        admin = "\nUser is running as an admin."
-
-    return data + "\n" + admin
+    if platform.system() != "Windows":
+        return WINDOWS_REQUIRED
+    return _remote_desktop_status() + "\n" + _administrator_status()
