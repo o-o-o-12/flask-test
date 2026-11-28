@@ -6,14 +6,8 @@ import json
 
 step4 = Blueprint('step4', __name__)
 
-Blueprint.secret_key = "replace_with_a_secure_key"
 
-db_config = {
-    'host': 'localhost',
-    'user': 'root',
-    'password' : '111903',
-    'database' : 'auditing'
-}
+from settings import db_config
 
 SCORING = [
     {"value": -2, "label": "No"},
@@ -29,11 +23,11 @@ def database():
     with closing(mysql.connector.connect(**db_config)) as connection:
         with closing(connection.cursor(dictionary=True)) as cursor:
             cursor.execute(
-                "SELECT Save_ID, Standard_ID, Answer, Results, Complete FROM Save WHERE Save_ID = %s",
+                "SELECT * FROM Save WHERE Save_ID = %s",
                 (s_id,),
             )
             saved = cursor.fetchone()
-            if not saved:
+            if not saved or saved.get("Password"):
                 return None
             return fetch_result_details(cursor, saved)
 

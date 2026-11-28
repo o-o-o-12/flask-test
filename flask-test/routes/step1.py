@@ -5,12 +5,7 @@ from flask import Blueprint, render_template, flash, redirect, request, session,
 
 step1 = Blueprint('step1', __name__)
 import mysql.connector
-db_config = {
-    'host': 'localhost',
-    'user': 'root',
-    'password' : '111903',
-    'database' : 'auditing'
-}
+from settings import db_config
 
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 import mysql.connector
@@ -29,8 +24,8 @@ def fetch_standard_names():
 def fetch_save_ids():
     with closing(mysql.connector.connect(**db_config)) as connection:
         with closing(connection.cursor(dictionary=True)) as cursor:
-            cursor.execute("SELECT Save_ID, Complete FROM Save")
-            return cursor.fetchall()
+            cursor.execute("SELECT * FROM Save")
+            return [row for row in cursor.fetchall() if not row.get("Password")]
 
 @step1.route("/")
 def selector():

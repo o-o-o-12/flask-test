@@ -5,12 +5,7 @@ from werkzeug.security import check_password_hash
 
 step1 = Blueprint('step1', __name__)
 import mysql.connector
-db_config = {
-    'host': 'localhost',
-    'user': 'root',
-    'password' : '111903',
-    'database' : 'auditing'
-}
+from settings import db_config
 
 step1 = Blueprint("step1", __name__)
 
@@ -57,34 +52,27 @@ def selector():
 @step1.route("/submit", methods=["POST"])
 def submit():
     action = (request.form.get("action") or "").strip()
-    selection = (request.form.get("category_id") or "").strip()
+    fields = {"start": "category_id", "resume": "category_id2", "view": "category_id3"}
     if action not in ALLOWED_ACTIONS:
-        flash("Please choose whether to start or resume an assessment.")
+        flash("Please choose whether to start, resume, or view an assessment.")
         return redirect(url_for("step1.selector"))
-    if not valid_selection(action, selection) and action != "view":
-        print(valid_selection(action, selection))
-        flash("Please choose a valid standard or incomplete saved assessment before continuing.")
+    selection = (request.form.get(fields[action]) or "").strip()
+    if not valid_selection(action, selection):
+        flash("Please choose an available standard or saved assessment before continuing.")
         return redirect(url_for("step1.selector"))
+    if action != "start" and not verify_password(selection, request.form.get("password")):
+        flash("Incorrect password.")
+        return redirect(url_for("step1.selector"))
+
+    for key in ("view", "latest_save", "latest_selection", "answers", "latest_result", "password_hash"):
+        session.pop(key, None)
     if action == "start":
-        session.pop("latest_save", None)
         session["latest_selection"] = {"selection": selection}
-    else:
-        entered_password = request.form.get("password")
-        if action == "resume":
-            selected_save = (request.form.get("category_id2") or "").strip() 
-        else: 
-            selected_save = (request.form.get("category_id3") or "").strip() 
-            session["view"] = selected_save
-            return redirect(url_for("step3.submit_assess"))
-        
-        if not(verify_password(selected_save, entered_password)):
-            flash("Incorrect password.")
-            return redirect(url_for("step1.selector"))                
-        
-        session.pop("latest_selection", None)
+    elif action == "resume":
         session["latest_save"] = {"save": selection}
-    session.pop("answers", None)
-    session.pop("latest_result", None)
+    else:
+        session["view"] = selection
+        return redirect(url_for("step3.submit_assess"))
     return redirect(url_for("second"))
 
 
