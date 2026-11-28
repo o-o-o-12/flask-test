@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Questions · Safeguard Audit{% endblock %}
+{% block content %}
+<div class="question-layout">
+    <header class="page-heading">
+        <p class="eyebrow">Step 3 of 5 · Questions</p>
+        <h1 class="page-title">Tell us about your security.</h1>
+        <p class="page-intro">Choose the answer that best reflects your current practices. These answers are self-reported.</p>
+    </header>
+    <section class="panel" aria-labelledby="question-title">
+        <p class="question-count" id="question-count">Question {{ step + 1 }} of {{ total_steps }}</p>
+        <progress class="question-progress" value="{{ step + 1 }}" max="{{ total_steps }}" aria-labelledby="question-count">{{ step + 1 }} of {{ total_steps }}</progress>
+        <form id="signup-form" method="POST" action="{{ url_for('step3.survey_section', step=step) }}">
+            {% set r_id = rule['Rule_ID']|string %}
+            <fieldset class="answer-options" aria-describedby="answer-hint">
+                <legend class="question-title" id="question-title">{{ rule['Description'] }}</legend>
+                {% set descriptions = {
+                    'Yes': 'This is in place.',
+                    'Partly': 'Some parts are in place.',
+                    'No': 'This is not in place.',
+                    'Not sure': 'I need to verify this.'
+                } %}
+                {% for opt in options %}
+                <label class="answer-option">
+                    <input type="radio" name="{{ r_id }}" value="{{ opt.value }}" required{% if saved_answers.get(r_id) == opt.value|string %} checked{% endif %}>
+                    <span class="answer-label">{{ opt.label }}</span>
+                    {% if descriptions.get(opt.label) %}<span class="answer-description">{{ descriptions[opt.label] }}</span>{% endif %}
+                </label>
+                {% endfor %}
+            </fieldset>
+            <p class="field-hint" id="answer-hint">Not sure is a valid answer. It highlights an item that needs verification.</p>
+            {% if rule['Importance'] %}
+            <details class="question-help">
+                <summary>Why we ask</summary>
+                <p>{{ rule['Importance'] }}</p>
+            </details>
+            {% endif %}
+            <input type="hidden" name="action" id="hidden-action-input" value="" disabled>
+            <div class="page-actions">
+                <div class="button-row">
+                    {% if step > 0 %}
+                    <button class="button button-secondary" type="submit" name="action" value="back" formnovalidate>Back</button>
+                    {% endif %}
+                    <button class="button button-quiet needs-pw-dialog" type="submit" name="action" value="save" formnovalidate>Save and exit</button>
+                </div>
+                {% if step < total_steps - 1 %}
+                <button class="button button-primary" type="submit" name="action" value="next">Next question <span aria-hidden="true">→</span></button>
+                {% else %}
+                <button class="button button-primary needs-pw-dialog" type="submit" name="action" value="submit">Review results <span aria-hidden="true">→</span></button>
+                {% endif %}
+            </div>
+        </form>
+
+        <dialog class="scan-card" id="pw-dialog">
+        <h3>Create a Password</h3>
+        <label>
+            New Password:&emsp;
+            <input class="password" type="password" id="pw" name="password" form="signup-form" minlength="5">
+        </label>
+        <br><br>
+        <label>
+            Confirm Password:&emsp;
+            <input class="password" type="password" id="pw-confirm" minlength="5">
+        </label>
+        
+        <p id="pw-error" style="color: red; display: none;">Passwords do not match.</p>
+        <br>
+        <br>
+        <button class="button button-secondary" type="button" id="cancel-pw-btn">Cancel</button>
+        <button class="button button-primary" type="button" id="save-pw-btn" >Confirm & Submit</button>
+        </dialog>
+    </section>
+</div>
+{% endblock %}

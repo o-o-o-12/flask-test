@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Partly / not sure items — Safeguard Audit{% endblock %}
+
+{% block content %}
+<header class="page-heading">
+  <p class="eyebrow">Step 4 of 5 · Results</p>
+  <h1 class="page-title">Partly / not sure items</h1>
+  <p class="page-intro">Based on your answers. This category includes both partly met and not sure responses.</p>
+  {% if standard %}
+    <p class="page-meta">Questionnaire: {{ standard }}</p>
+  {% endif %}
+</header>
+
+<div class="notice notice-info">
+  <p>These findings are self-reported and form part of a preliminary assessment. Review the available evidence for uncertain answers before deciding what work is needed.</p>
+</div>
+
+<section class="findings-list" aria-label="Partly met or not sure item details">
+  {% for rule, change in pdesc %}
+    <article class="finding">
+      <div class="finding-heading">
+        <h2 class="finding-title">Assessment item {{ rule.Rule_ID }}</h2>
+        <span class="status status-partial">Partly / not sure · self-reported</span>
+      </div>
+      <p class="finding-body">{{ rule.Description }}</p>
+      {% if rule.Importance %}
+        <p class="finding-meta"><strong>Importance:</strong> {{ rule.Importance }}</p>
+      {% endif %}
+      <div class="finding-remediation">
+        <p><strong>Recommended next step</strong></p>
+        <p>{{ change | default('No recommendation is available for this item.', true) }}</p>
+      </div>
+    </article>
+  {% else %}
+    <div class="panel empty-state">
+      <h2 class="panel-title">No partly met or not sure items listed</h2>
+      <p>There are no item details in this category. Return to the summary to review the recorded counts.</p>
+    </div>
+  {% endfor %}
+</section>
+
+<div class="page-actions">
+  <a class="button button-secondary" href="{{ url_for('step4.show_results') }}">Back to results</a>
+  <div class="actions-end">
+    <a class="button button-primary" href="{{ url_for('step5.report') }}">Continue to report</a>
+  </div>
+</div>
+{% endblock %}

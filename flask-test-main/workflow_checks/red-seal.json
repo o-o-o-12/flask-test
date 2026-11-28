@@ -1,0 +1,8 @@
+{
+  "test": "test_workflow_incidents.py",
+  "sha256": "cd26cb484f8e526ef1d905d14cdcfa792612fd7f48865c09368022b67335670f",
+  "source_git_commit": "f0ad92fa755adcf1df1183276588a5140a413708",
+  "original_command": "WORKFLOW_SOURCE=<original-checkout>/flask-test python3 test_workflow_incidents.py",
+  "original_result": "14 test methods; 28 failing assertions; 0 import errors",
+  "scope": "AST-extracted route unit tests with isolated DB transport fixtures; no Flask/MySQL/device runtime claim"
+}

@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Start · Safeguard Audit{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <p class="eyebrow">Step 1 of 5 · Start</p>
+    <h1 class="page-title">Check your security,<br>one step at a time.</h1>
+    <p class="page-intro">Answer plain-language questions about your business, review areas that need attention, and prepare a report to guide your next steps.</p>
+</header>
+<div class="two-column">
+    <section class="panel" aria-labelledby="new-assessment-title">
+        <h2 class="panel-title" id="new-assessment-title">Start an assessment</h2>
+        <p class="page-intro">Choose the guidance your assessment will use.</p>
+        <form id="category-form" method="POST" action="{{ url_for('step1.submit') }}">
+            <div class="field">
+                <label class="field-label" for="category_select">Assessment standard</label>
+                <select name="category_id" id="category_select" aria-describedby="standard-hint" required{% if not options %} disabled{% endif %}>
+                    <option value="" disabled selected>Choose a standard</option>
+                    {% for item in options %}
+                    <option value="{{ item.name }}">{{ item.name }}</option>
+                    {% endfor %}
+                </select>
+                <p class="field-hint" id="standard-hint">{% if options %}The available standards are supplied by your application administrator.{% else %}No standards are available yet. Ask your application administrator to add the assessment questions.{% endif %}</p>
+            </div>
+            <button class="button button-primary" id="start-btn" type="submit" name="action" value="start"{% if not options %} disabled{% endif %}>Start assessment <span aria-hidden="true">→</span></button>
+        </form>
+        <div class="notice notice-info">
+            <strong>What to expect</strong>
+            <ol class="compact-list">
+                <li>Choose which device checks to request.</li>
+                <li>Answer questions about your security practices.</li>
+                <li>Review findings and print your preliminary report.</li>
+            </ol>
+        </div>
+    </section>
+    <div class="stack">
+        <section class="panel" aria-labelledby="resume-title">
+            <h2 class="panel-title" id="resume-title">Pick up where you left off</h2>
+            <form id="category-form2" method="POST" action="{{ url_for('step1.submit') }}">
+                <div class="field">
+                    <label class="field-label" for="category_select2">Saved assessment</label>
+                    <select name="category_id2" id="category_select2" aria-describedby="resume-hint" required{% if not saves %} disabled{% endif %}>
+                        <option value="" disabled selected>Choose a saved assessment</option>
+                        {% for item in saves %}
+                        <option value="{{ item }}">Assessment {{ item }}</option>
+                        {% endfor %}
+                    </select>
+                    <p class="field-hint" id="resume-hint">{% if saves %}Choose the assessment you want to continue.{% else %}There are no saved assessments available to resume.{% endif %}</p>
+                </div>
+                <button class="button button-secondary" id="resume-btn" type="submit" name="action" value="resume"{% if not saves %} disabled{% endif %}>Resume assessment</button>
+                <div id="password-section" class="hidden">
+                <br>
+                <label for="password">Enter Password:&emsp;</label>
+                <input class="password" type="password" name="password" id="password" required>
+                <button class="button button-primary" type="submit" name="action" value="resume">Submit</button>
+                </div>
+            </form>
+        </section>
+        <div class="stack">
+        <section class="panel" aria-labelledby="resume-title">
+            <h2 class="panel-title" id="resume-title">View your previous results</h2>
+            <form id="category-form3" method="POST" action="{{ url_for('step1.submit') }}">
+                <div class="field">
+                    <label class="field-label" for="category_select3">Saved assessment</label>
+                    <select name="category_id3" id="category_select3" aria-describedby="resume-hint" required{% if not saves %} disabled{% endif %}>
+                        <option value="" disabled selected>Choose a completed assessment</option>
+                        {% for item in completed %}
+                        <option value="{{ item }}">Assessment {{ item }}</option>
+                        {% endfor %}
+                    </select>
+                    <p class="field-hint" id="resume-hint3">{% if completed %}Choose the assessment you want to view.{% else %}There are no completed assessments available to resume.{% endif %}</p>
+                </div>
+                <button class="button button-secondary" id="view-btn" type="submit" name="action" value="view"{% if not saves %} disabled{% endif %}>View assessment</button>
+                <div id="password-section2" class="hidden">
+                <br>
+                <label for="password">Enter Password:&emsp;</label>
+                <input class="password" type="password" name="password" id="password2" required>
+                <button class="button button-primary" type="submit" name="action" value="view">Submit</button>
+                </div>
+            </form>
+        </section>
+        <aside class="notice notice-info">
+            <strong>A useful starting point</strong>
+            <p>Findings reflect the information provided. Review the evidence behind each item; this assessment is not a formal compliance determination.</p>
+        </aside>
+    </div>
+</div>
+{% endblock %}
