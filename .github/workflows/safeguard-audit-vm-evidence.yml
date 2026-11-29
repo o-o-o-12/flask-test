@@ -1,0 +1,235 @@
+name: Safeguard Audit VM evidence
+on:
+  push:
+    branches: [codex/safeguard-audit-vm-evidence]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 40d7b899b028308cd1466d026e3397acfc7f23c5
+          path: app-source
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install capture dependencies
+        run: python -m pip install Flask==3.1.2 playwright==1.65.2 mysql-connector-python==9.5.0
+      - name: Download MySQL Community Server
+        shell: powershell
+        run: |
+          $mysqlZip = Join-Path $env:RUNNER_TEMP "mysql-8.4.7-winx64.zip"
+          $mysqlUrl = "https://downloads.mysql.com/archives/get/p/23/file/mysql-8.4.7-winx64.zip"
+          curl.exe --fail --location --silent --show-error --retry 2 --max-time 180 $mysqlUrl -o $mysqlZip
+          if ($LASTEXITCODE -ne 0) { throw "MySQL archive download failed" }
+          tar.exe -xf $mysqlZip -C $env:RUNNER_TEMP
+          if ($LASTEXITCODE -ne 0) { throw "MySQL archive extraction failed" }
+      - name: Capture audit from Windows and MySQL
+        shell: powershell
+        run: |
+          $env:AUDIT_SOURCE = Join-Path (Get-Location).Path "app-source"
+          $env:AUDIT_EVIDENCE = Join-Path (Get-Location).Path "runtime-evidence"
+          @'
+          import ast, json, os, platform, sqlite3, sys, threading, zipfile
+          from datetime import datetime, timezone
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+          
+          ROOT = Path(__file__).resolve().parent
+          SOURCE = Path(os.environ.get("AUDIT_SOURCE", ROOT / "source"))
+          OUT = Path(os.environ.get("AUDIT_EVIDENCE", ROOT / "evidence"))
+          OUT.mkdir(parents=True, exist_ok=True)
+          
+          import mysql.connector
+          from playwright.sync_api import sync_playwright
+          from werkzeug.serving import make_server
+          
+          def db_config_from_source():
+              source = SOURCE / "flask-test/routes/step1.py"
+              parsed = ast.parse(source.read_text(encoding="utf-8"))
+              for statement in parsed.body:
+                  if isinstance(statement, ast.Assign) and any(
+                      isinstance(target, ast.Name) and target.id == "db_config" for target in statement.targets
+                  ):
+                      return ast.literal_eval(statement.value)
+              raise RuntimeError("Database settings are missing")
+          
+          def boot_database(config):
+              with zipfile.ZipFile(SOURCE / "auditing.mwb") as archive:
+                  model = ET.fromstring(archive.read("document.mwb.xml"))
+                  seed_path = OUT.parent / "seed.sqlite"
+                  seed_path.write_bytes(archive.read("@db/data.db"))
+              seed = sqlite3.connect(seed_path)
+              seed_config = dict(config)
+              database_name = seed_config.pop("database")
+              database = mysql.connector.connect(**seed_config)
+              cursor = database.cursor()
+              cursor.execute(f"CREATE DATABASE IF NOT EXISTS `{database_name}`")
+              cursor.execute(f"USE `{database_name}`")
+              cursor.execute("SELECT VERSION(), @@version_comment, @@lower_case_table_names")
+              version = cursor.fetchone()
+              for table in model.findall(".//value[@struct-name='db.mysql.Table']"):
+                  name = table.findtext("./value[@key='name']")
+                  key = table.attrib["id"]
+                  columns = table.findall("./value[@key='columns']/value")
+                  if not columns:
+                      continue
+                  specs, mapping, indexes = [], [], []
+                  for column in columns:
+                      column_name = column.findtext("./value[@key='name']")
+                      column_type = column.findtext("./link[@key='simpleType']").rsplit(".", 1)[-1]
+                      if column_type == "int":
+                          mysql_type = "INT"
+                      else:
+                          width = int(column.findtext("./value[@key='length']", "0") or "0")
+                          mysql_type = f"VARCHAR({width if width > 0 else 255})"
+                      spec = f"`{column_name}` {mysql_type}"
+                      if column.findtext("./value[@key='isNotNull']") == "1":
+                          spec += " NOT NULL"
+                      if column.findtext("./value[@key='autoIncrement']") == "1":
+                          spec += " AUTO_INCREMENT"
+                      specs.append(spec)
+                      mapping.append('"' + column.attrib["id"] + '"')
+                  pk = table.find("./link[@key='primaryKey']")
+                  if pk is not None and pk.text:
+                      primary_index = next(index for index in table.findall("./value[@key='indices']/value") if index.attrib.get("id") == pk.text)
+                      column_names = {column.attrib["id"]: column.findtext("./value[@key='name']") for column in columns}
+                      keys = [column_names[ref.text] for ref in primary_index.findall("./value[@key='columns']/value/link[@key='referencedColumn']")]
+                      specs.append("PRIMARY KEY (" + ", ".join(f"`{name}`" for name in keys) + ")")
+                  cursor.execute(f"CREATE TABLE `{name}` ({', '.join(specs)})")
+                  rows = seed.execute(f'SELECT {", ".join(mapping)} FROM "{key}"').fetchall()
+                  cursor.executemany(f"INSERT INTO `{name}` VALUES ({', '.join('%s' for _ in specs if not _.startswith('PRIMARY KEY'))})", rows)
+              database.commit()
+              cursor.close()
+              database.close()
+              seed.close()
+              return version
+          
+          config = db_config_from_source()
+          if os.environ.get("AUDIT_DB_CAPS"):
+              print(config["password"], end="")
+              sys.exit()
+          db_version = boot_database(config)
+          native_windows = sys.platform == "win32"
+          sys.path.insert(0, str(SOURCE / "flask-test"))
+          from app import app
+          app.config.update(TESTING=False, DEBUG=False)
+          
+          server = make_server("127.0.0.1", 0, app)
+          thread = threading.Thread(target=server.serve_forever, daemon=True)
+          thread.start()
+          origin = f"http://127.0.0.1:{server.server_port}"
+          evidence = {
+              "captured_utc": datetime.now(timezone.utc).isoformat(),
+              "host": platform.platform(),
+              "run_id": os.environ.get("GITHUB_RUN_ID"),
+              "app_commit": "40d7b899b028308cd1466d026e3397acfc7f23c5",
+              "environment": "GitHub-hosted Windows runner VM" if native_windows else "Linux container",
+              "database": {"engine": "MySQL Community Server", "version": db_version[0], "distribution": db_version[1], "lower_case_table_names": db_version[2], "seed": "Bundled MySQL Workbench model; table definitions and rows loaded from the archive"},
+              "native_checks": {},
+              "screens": [],
+          }
+          
+          with sync_playwright() as playwright:
+              options = {"channel": "msedge"} if native_windows else {"executable_path": "/usr/bin/chromium", "args": ["--no-sandbox", "--disable-dev-shm-usage"]}
+              browser = playwright.chromium.launch(**options)
+              page = browser.new_page(viewport={"width": 1200, "height": 860}, device_scale_factor=1)
+          
+              def capture(name, expected, *, full_page=False):
+                  page.get_by_text(expected, exact=False).first.wait_for()
+                  page.screenshot(path=str(OUT / f"{name}.png"), full_page=full_page)
+                  evidence["screens"].append({"file": f"{name}.png", "path": page.url.removeprefix(origin), "text": page.locator("main").inner_text()})
+          
+              response = page.goto(origin)
+              assert response.status == 200
+              page.locator("#category_select").select_option("Standard1")
+              capture("step-1-start", "Check your security")
+              page.locator("#start-btn").click()
+              page.wait_for_url("**/scan")
+              capture("step-2-scan", "Check this computer")
+              if native_windows:
+                  for selector, route in [('[data-scan-run][data-url="/firewallantivirus"]', "/firewallantivirus"), ('[data-scan-run][data-url="/update"]', "/update"), ('[data-scan-run][data-url="/access"]', "/access")]:
+                      with page.expect_response(lambda response: response.url == origin + route) as network:
+                          page.locator(selector).click()
+                      result = network.value
+                      evidence["native_checks"][route] = {"status": result.status, "body": result.text() if result.ok else None}
+                  page.wait_for_function("""() => [...document.querySelectorAll('[data-scan-group]')].every(group => group.getAttribute('aria-busy') === 'false')""")
+                  capture("step-2-native-observed", "Check this computer")
+              else:
+                  for selector in ("#skip", "#skip2", "#skip3"):
+                      page.locator(selector).click()
+              page.get_by_role("link", name="Continue to questions").click()
+              page.wait_for_url("**/section/0")
+              page.locator('label.answer-option').filter(has=page.locator('input[value="-2"]')).click()
+              assert page.locator('input[value="-2"]').is_checked()
+              capture("step-3-questions", "Description1")
+              page.get_by_role("button", name="Next question").click()
+              page.locator('label.answer-option').filter(has=page.locator('input[value="1"]')).click()
+              assert page.locator('input[value="1"]').is_checked()
+              page.get_by_role("button", name="Next question").click()
+              page.locator('label.answer-option').filter(has=page.locator('input[value="2"]')).click()
+              assert page.locator('input[value="2"]').is_checked()
+              page.get_by_role("button", name="Review results").click()
+              page.wait_for_url("**/results")
+              capture("step-4-results", "Questionnaire summary", full_page=True)
+              page.get_by_role("link", name="Continue to report").click()
+              page.wait_for_url("**/report")
+              page.locator("#report-title").wait_for(timeout=12000)
+              capture("step-5-report", "Print / save PDF", full_page=True)
+              page.evaluate("window.__auditPrintRequested = false; window.print = () => { window.__auditPrintRequested = true; }")
+              page.get_by_role("button", name="Print / save PDF").click()
+              assert page.evaluate("window.__auditPrintRequested")
+              evidence["report_print_button_invoked"] = True
+              page.pdf(path=str(OUT / "safeguard-audit-browser-report.pdf"), print_background=True, format="Letter")
+              browser.close()
+          
+          with mysql.connector.connect(**config) as connection:
+              with connection.cursor() as cursor:
+                  cursor.execute("SELECT Save_ID, Standard_ID, Answer, Results, Complete FROM Save ORDER BY Save_ID DESC LIMIT 1")
+                  evidence["new_save"] = cursor.fetchone()
+          (OUT / "run-evidence.json").write_text(json.dumps(evidence, indent=2), encoding="utf-8")
+          server.shutdown()
+          '@ | Set-Content -Encoding UTF8 capture.py
+          $mysqlHome = Join-Path $env:RUNNER_TEMP "mysql-8.4.7-winx64"
+          $data = Join-Path $env:RUNNER_TEMP "safeguard-mysql-data"
+          $mysql = Join-Path $mysqlHome "bin/mysql.exe"
+          $mysqld = Join-Path $mysqlHome "bin/mysqld.exe"
+          $server = $null
+          $options = @("--no-defaults", "--basedir=$mysqlHome", "--datadir=$data", "--bind-address=127.0.0.1", "--port=3306", "--mysqlx=OFF")
+          & $mysqld @options --initialize-insecure
+          if ($LASTEXITCODE -ne 0) { throw "MySQL initialization failed" }
+          try {
+            $server = Start-Process -FilePath $mysqld -ArgumentList $options -PassThru
+            $client = @("--no-defaults", "--protocol=TCP", "--host=127.0.0.1", "--port=3306", "--user=root")
+            for ($i = 0; $i -lt 40; $i++) {
+              $oldPreference = $ErrorActionPreference
+              $ErrorActionPreference = "Continue"
+              & $mysql @client -e "SELECT 1" 2>$null | Out-Null
+              $healthy = $LASTEXITCODE -eq 0
+              $ErrorActionPreference = $oldPreference
+              if ($healthy) { break }
+              if ($server.HasExited) { throw "MySQL exited before accepting local connections" }
+              Start-Sleep -Seconds 1
+            }
+            if (!$healthy) { throw "MySQL failed its local readiness check" }
+            $env:AUDIT_DB_CAPS = "1"
+            $password = python capture.py
+            Remove-Item Env:AUDIT_DB_CAPS
+            if (!$password) { throw "Could not read the fork's local DB configuration" }
+            & $mysql @client -e "ALTER USER 'root'@'localhost' IDENTIFIED BY '$password'"
+            if ($LASTEXITCODE -ne 0) { throw "MySQL account setup failed" }
+            $password = $null
+            python capture.py
+            if ($LASTEXITCODE -ne 0) { throw "Audit capture failed" }
+          } finally {
+            if ($server -and !$server.HasExited) { Stop-Process -Id $server.Id -Force }
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: safeguard-audit-frontend-windows-mysql-evidence
+          path: runtime-evidence/
+          retention-days: 7
