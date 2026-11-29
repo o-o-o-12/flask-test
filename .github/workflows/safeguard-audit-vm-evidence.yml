@@ -10,6 +10,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: 40d7b899b028308cd1466d026e3397acfc7f23c5
+          path: app-source
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -27,7 +30,7 @@ jobs:
       - name: Capture audit from Windows and MySQL
         shell: powershell
         run: |
-          $env:AUDIT_SOURCE = (Get-Location).Path
+          $env:AUDIT_SOURCE = Join-Path (Get-Location).Path "app-source"
           $env:AUDIT_EVIDENCE = Join-Path (Get-Location).Path "runtime-evidence"
           @'
           import ast, json, os, platform, sqlite3, sys, threading, zipfile
@@ -123,7 +126,7 @@ jobs:
               "captured_utc": datetime.now(timezone.utc).isoformat(),
               "host": platform.platform(),
               "run_id": os.environ.get("GITHUB_RUN_ID"),
-              "app_commit": "f0ad92fa755adcf1df1183276588a5140a413708",
+              "app_commit": "40d7b899b028308cd1466d026e3397acfc7f23c5",
               "environment": "GitHub-hosted Windows runner VM" if native_windows else "Linux container",
               "database": {"engine": "MySQL Community Server", "version": db_version[0], "distribution": db_version[1], "lower_case_table_names": db_version[2], "seed": "Bundled MySQL Workbench model; table definitions and rows loaded from the archive"},
               "native_checks": {},
@@ -148,29 +151,37 @@ jobs:
               page.wait_for_url("**/scan")
               capture("step-2-scan", "Check this computer")
               if native_windows:
-                  for selector, route in [("#btn-initial", "/firewallantivirus"), ("#btn-initial2", "/update"), ("#btn-initial3", "/access")]:
+                  for selector, route in [('[data-scan-run][data-url="/firewallantivirus"]', "/firewallantivirus"), ('[data-scan-run][data-url="/update"]', "/update"), ('[data-scan-run][data-url="/access"]', "/access")]:
                       with page.expect_response(lambda response: response.url == origin + route) as network:
                           page.locator(selector).click()
                       result = network.value
                       evidence["native_checks"][route] = {"status": result.status, "body": result.text() if result.ok else None}
+                  page.wait_for_function("""() => [...document.querySelectorAll('[data-scan-group]')].every(group => group.getAttribute('aria-busy') === 'false')""")
                   capture("step-2-native-observed", "Check this computer")
               else:
                   for selector in ("#skip", "#skip2", "#skip3"):
                       page.locator(selector).click()
-              page.get_by_role("button", name="Go to Step 3").click()
+              page.get_by_role("link", name="Continue to questions").click()
               page.wait_for_url("**/section/0")
-              page.locator('input[value="-2"]').check()
+              page.locator('label.answer-option').filter(has=page.locator('input[value="-2"]')).click()
+              assert page.locator('input[value="-2"]').is_checked()
               capture("step-3-questions", "Description1")
-              page.get_by_role("button", name="Next", exact=True).click()
-              page.locator('input[value="1"]').check()
-              page.get_by_role("button", name="Next", exact=True).click()
-              page.locator('input[value="2"]').check()
-              page.get_by_role("button", name="Submit Responses").click()
+              page.get_by_role("button", name="Next question").click()
+              page.locator('label.answer-option').filter(has=page.locator('input[value="1"]')).click()
+              assert page.locator('input[value="1"]').is_checked()
+              page.get_by_role("button", name="Next question").click()
+              page.locator('label.answer-option').filter(has=page.locator('input[value="2"]')).click()
+              assert page.locator('input[value="2"]').is_checked()
+              page.get_by_role("button", name="Review results").click()
               page.wait_for_url("**/results")
-              capture("step-4-results", "Security Posture Score", full_page=True)
-              page.get_by_role("button", name="Go to Step 5").click()
+              capture("step-4-results", "Questionnaire summary", full_page=True)
+              page.get_by_role("link", name="Continue to report").click()
               page.wait_for_url("**/report")
-              capture("step-5-report", "Unchecked", full_page=True)
+              capture("step-5-report", "Unanswered · incomplete", full_page=True)
+              page.evaluate("window.__auditPrintRequested = false; window.print = () => { window.__auditPrintRequested = true; }")
+              page.get_by_role("button", name="Print / save PDF").click()
+              assert page.evaluate("window.__auditPrintRequested")
+              evidence["report_print_button_invoked"] = True
               page.pdf(path=str(OUT / "safeguard-audit-browser-report.pdf"), print_background=True, format="Letter")
               browser.close()
           
@@ -218,6 +229,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: safeguard-audit-native-mysql-evidence
+          name: safeguard-audit-frontend-windows-mysql-evidence
           path: runtime-evidence/
           retention-days: 7
