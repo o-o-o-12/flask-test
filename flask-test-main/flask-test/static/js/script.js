@@ -86,8 +86,8 @@
     });
   }
   
-  function initPasswordDialog() {
-  const form = document.getElementById('signup-form'); // Make sure this matches your form's ID
+function initPasswordDialog() {
+  const form = document.getElementById('signup-form');
   const dialog = document.getElementById('pw-dialog');
   const cancelBtn = document.getElementById('cancel-pw-btn');
   const saveBtn = document.getElementById('save-pw-btn');
@@ -96,42 +96,64 @@
   const errorMsg = document.getElementById('pw-error');
   const hiddenAction = document.getElementById('hidden-action-input');
 
-  if ([form, dialog, cancelBtn, saveBtn, pwInput, confirmInput, errorMsg, hiddenAction].includes(null)) return;
+  if ([form, dialog, cancelBtn, saveBtn, pwInput, confirmInput, errorMsg, hiddenAction].includes(null)) {
+    return;
+  }
+  dialog.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      saveBtn.click();
+    }
+  });
 
   form.addEventListener('submit', (event) => {
     const triggerBtn = event.submitter;
 
-    if (triggerBtn && triggerBtn.classList.contains('needs-pw-dialog') && !pwInput.value) {
-      event.preventDefault();
-      
-      if (hiddenAction && triggerBtn && triggerBtn.value) {
-        hiddenAction.value = triggerBtn.value;
-      }
-
-      if (triggerBtn.getAttribute('formaction')) {
-        form.action = triggerBtn.formAction;
-      }
-
-      dialog.showModal();
-    }
-
-    if (hiddenAction && triggerBtn && triggerBtn.value) {
+    if (triggerBtn && triggerBtn.value) {
       hiddenAction.disabled = false;
       hiddenAction.value = triggerBtn.value;
     }
+
+    if (triggerBtn && triggerBtn.hasAttribute('formaction')) {
+      form.action = triggerBtn.formAction;
+    }
+
+    if (triggerBtn && triggerBtn.classList.contains('needs-pw-dialog') && !pwInput.value) {
+      event.preventDefault();
+      dialog.showModal();
+    }
   });
 
-  cancelBtn.addEventListener('click', () => {
+  const resetDialog = () => {
     pwInput.value = '';
     confirmInput.value = '';
-    if (hiddenAction) hiddenAction.value = '';
     errorMsg.style.display = 'none';
-    dialog.close();
-    if (hiddenAction) {
     hiddenAction.value = '';
     hiddenAction.disabled = true;
-}
+  };
+
+  cancelBtn.addEventListener('click', () => {
+    resetDialog();
+    dialog.close();
   });
+
+  saveBtn.addEventListener('click', () => {
+    if (pwInput.value.length < 5) {
+      errorMsg.textContent = 'Password must be at least 5 characters.';
+      errorMsg.style.display = 'block';
+      return;
+    }
+    if (pwInput.value !== confirmInput.value) {
+      errorMsg.textContent = 'Passwords do not match.';
+      errorMsg.style.display = 'block';
+      return;
+    }
+
+    errorMsg.style.display = 'none';
+    dialog.close();
+    form.submit(); 
+  });
+}
 
   saveBtn.addEventListener('click', () => {
     if (pwInput.value.length < 5) {
